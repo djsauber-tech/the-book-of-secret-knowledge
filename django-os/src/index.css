@@ -46,3 +46,24 @@ body {
 ::-webkit-scrollbar-track { background: rgb(var(--bg)); }
 ::-webkit-scrollbar-thumb { background: rgb(var(--line)); }
 ::-webkit-scrollbar-thumb:hover { background: rgb(var(--teal)); }
+
+/* RADIUS (DESIGN.md): 4px Default, 8px für Karten */
+button,
+input,
+select,
+textarea,
+[class~='border'] {
+  border-radius: 4px;
+}
+header,
+section,
+footer,
+[role='dialog'] > div {
+  border-radius: 8px;
+}
+[class~='border'].overflow-hidden,
+[class~='border'][class*='h-1.5'],
+[class~='border'][class*='h-2.5'],
+[class~='border'][class*='h-4'] {
+  overflow: hidden;
+}

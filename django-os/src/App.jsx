@@ -428,10 +428,10 @@ export default function App() {
       <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 space-y-8 bg-cyber-grid">
         {/* 1. HEADER */}
         <header className="border border-line bg-surface p-6 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-teal" />
-          <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-teal" />
-          <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-teal" />
-          <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-teal" />
+          <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-teal rounded-tl-[8px]" />
+          <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-teal rounded-tr-[8px]" />
+          <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-teal rounded-bl-[8px]" />
+          <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-teal rounded-br-[8px]" />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-2">
