@@ -93,7 +93,7 @@ const saveJSON = (key, value) => {
 
 // Wiederkehrende Klassen-Bausteine
 const BTN_PRIMARY =
-  'border border-teal bg-tealdk text-ink hover:bg-tealmd transition-colors';
+  'border border-teal bg-teal text-bg hover:brightness-110 transition-colors';
 const BTN_GHOST =
   'border border-line bg-surface text-ink/80 hover:text-ink hover:border-teal transition-colors';
 const INPUT =
@@ -403,7 +403,7 @@ export default function App() {
   const modeBtn = (active) =>
     `px-3 py-1 border transition-colors ${
       active
-        ? 'border-teal bg-tealdk text-ink font-bold'
+        ? 'border-teal bg-teal text-bg font-bold'
         : 'border-line bg-bg text-ink/70 hover:text-ink'
     }`;
 
@@ -420,7 +420,7 @@ export default function App() {
         <div className="flex items-center gap-4">
           <span>LOC: DE_BER</span>
           <span className="text-line">|</span>
-          <span className="text-orange font-semibold">{formattedTime}</span>
+          <span className="text-strong font-semibold">{formattedTime}</span>
         </div>
       </div>
 
@@ -435,11 +435,11 @@ export default function App() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-mono text-orange tracking-widest uppercase">
+              <div className="flex items-center gap-2 text-xs font-mono text-strong tracking-widest uppercase">
                 <Terminal className="w-3.5 h-3.5 text-teal" />
                 <span>{formattedDate} // TAGESTAKTUNG AKTIV</span>
               </div>
-              <h1 className="font-comfortaa text-2xl sm:text-4xl font-bold tracking-tight text-orange">
+              <h1 className="font-comfortaa text-2xl sm:text-4xl font-bold tracking-tight text-strong">
                 WILLKOMMEN ZURÜCK, DJANGO.
               </h1>
               <p className="text-xs sm:text-sm font-mono text-ink/70">
@@ -450,17 +450,17 @@ export default function App() {
 
             <div className="lg:col-span-5 border border-line bg-bg p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-comfortaa text-xs uppercase tracking-wider text-orange">
+                <span className="font-comfortaa text-xs uppercase tracking-wider text-strong">
                   Tages-Performance
                 </span>
-                <span className="font-mono text-xl font-bold text-orange">
+                <span className="font-mono text-xl font-bold text-strong">
                   {completionPercentage}%
                 </span>
               </div>
 
               <div className="w-full h-4 bg-surface border border-line p-0.5">
                 <div
-                  className="h-full bg-tealdk transition-all duration-500 relative"
+                  className="h-full bg-muted transition-all duration-500 relative"
                   style={{ width: `${completionPercentage}%` }}
                 >
                   {completionPercentage > 0 && (
@@ -472,19 +472,19 @@ export default function App() {
               <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] font-mono">
                 <div className="border border-line bg-surface px-2.5 py-1.5">
                   <div className="text-ink/65">ZIELE</div>
-                  <div className="text-orange font-bold">
+                  <div className="text-strong font-bold">
                     {completedTasks} / {totalTasks}
                   </div>
                 </div>
                 <div className="border border-line bg-surface px-2.5 py-1.5">
                   <div className="text-ink/65">KERN-FOKUS</div>
-                  <div className="text-orange font-bold">
+                  <div className="text-strong font-bold">
                     {completedFocusTasks} / {focusTasks.length}
                   </div>
                 </div>
                 <div className="border border-line bg-surface px-2.5 py-1.5">
                   <div className="text-ink/65">HEUTE (45M)</div>
-                  <div className="text-orange font-bold">{todayFocusBlocks} BLÖCKE</div>
+                  <div className="text-strong font-bold">{todayFocusBlocks} BLÖCKE</div>
                 </div>
               </div>
             </div>
@@ -500,7 +500,7 @@ export default function App() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                 <div className="flex items-center gap-2.5">
                   <Clock className="w-4 h-4 text-teal" />
-                  <h2 className="font-comfortaa text-sm sm:text-base font-bold uppercase tracking-wider text-orange">
+                  <h2 className="font-comfortaa text-sm sm:text-base font-semibold uppercase tracking-wider text-strong">
                     45 / 15 Rhythmus-Timer
                   </h2>
                 </div>
@@ -517,7 +517,7 @@ export default function App() {
               {timerNotification && (
                 <div
                   role="status"
-                  className="border border-teal bg-tealdk/40 px-3 py-2 text-xs font-mono text-ink flex items-center justify-between"
+                  className="border border-teal bg-raised px-3 py-2 text-xs font-mono text-ink flex items-center justify-between"
                 >
                   <span>{timerNotification}</span>
                   <button onClick={() => setTimerNotification(null)} className="text-xs underline ml-4">
@@ -550,7 +550,7 @@ export default function App() {
                     <div className="flex items-center justify-between text-[11px] font-mono text-ink/65">
                       <span>GEKOPPELTE AUFGABE:</span>
                       {activeTaskObj && (
-                        <span className="text-orange">
+                        <span className="text-strong">
                           SLOT {activeTaskObj.timeSlot} // {activeTaskObj.blocksCompleted} BLÖCKE
                         </span>
                       )}
@@ -572,7 +572,7 @@ export default function App() {
                       className={`flex-1 py-2.5 px-4 border border-teal font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors ${
                         isRunning
                           ? 'bg-bg text-teal hover:bg-surface'
-                          : 'bg-tealdk text-ink hover:bg-tealmd'
+                          : 'bg-teal text-bg hover:brightness-110'
                       }`}
                     >
                       {isRunning ? (
@@ -613,7 +613,7 @@ export default function App() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                 <div className="flex items-center gap-2.5">
                   <Crosshair className="w-4 h-4 text-teal" />
-                  <h2 className="font-comfortaa text-sm sm:text-base font-bold uppercase tracking-wider text-orange">
+                  <h2 className="font-comfortaa text-sm sm:text-base font-semibold uppercase tracking-wider text-strong">
                     Tägliche Ziele & Fokus-Blöcke (Ab 04:00)
                   </h2>
                 </div>
@@ -630,7 +630,7 @@ export default function App() {
                       onClick={() => setActiveCategory(cat.id)}
                       className={`px-3 py-1.5 text-xs font-mono border transition-colors ${
                         isActive
-                          ? 'border-teal bg-tealdk text-ink font-bold'
+                          ? 'border-teal bg-teal text-bg font-bold'
                           : 'border-line bg-bg text-ink/70 hover:text-ink hover:border-ink/40'
                       }`}
                     >
@@ -642,7 +642,7 @@ export default function App() {
 
               {/* FORMULAR */}
               <form onSubmit={handleAddTask} className="bg-bg border border-line p-3.5 space-y-3">
-                <div className="text-[11px] font-mono text-orange uppercase tracking-wider">
+                <div className="text-[11px] font-mono text-strong uppercase tracking-wider">
                   + NEUES TAGESZIEL / FOKUS-BLOCK EINSPEISEN
                 </div>
 
@@ -694,7 +694,7 @@ export default function App() {
                       onClick={() => setNewTaskPriority((p) => (p === 'FOCUS' ? 'OPTIONAL' : 'FOCUS'))}
                       className={`px-2.5 py-1.5 border text-xs font-mono transition-colors ${
                         newTaskPriority === 'FOCUS'
-                          ? 'border-teal bg-tealdk/40 text-ink'
+                          ? 'border-teal bg-raised text-ink'
                           : 'border-line bg-surface text-ink/70'
                       }`}
                     >
@@ -704,7 +704,7 @@ export default function App() {
 
                   <button
                     type="submit"
-                    className={`px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${BTN_PRIMARY}`}
+                    className={`px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${BTN_GHOST}`}
                   >
                     <Plus className="w-3.5 h-3.5" /> HINZUFÜGEN
                   </button>
@@ -740,7 +740,7 @@ export default function App() {
                             aria-pressed={task.completed}
                             className={`mt-0.5 w-5 h-5 flex-shrink-0 border flex items-center justify-center transition-colors ${
                               task.completed
-                                ? 'border-teal bg-tealdk text-ink'
+                                ? 'border-teal bg-teal text-bg'
                                 : 'border-line bg-surface hover:border-teal'
                             }`}
                             title="Als erledigt markieren"
@@ -750,7 +750,7 @@ export default function App() {
 
                           <div className="space-y-1.5 min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono text-xs font-bold px-1.5 py-0.5 bg-surface border border-line text-orange">
+                              <span className="font-mono text-xs font-bold px-1.5 py-0.5 bg-surface border border-line text-strong">
                                 {task.timeSlot}
                               </span>
                               <span className="font-mono text-[10px] px-2 py-0.5 bg-surface border border-line text-ink/80">
@@ -761,7 +761,7 @@ export default function App() {
                                 title="Priorität umschalten (Fokus vs. Optional)"
                                 className={`font-mono text-[10px] px-2 py-0.5 border transition-colors ${
                                   task.priority === 'FOCUS'
-                                    ? 'border-teal bg-tealdk/40 text-ink font-semibold'
+                                    ? 'border-teal bg-raised text-ink font-semibold'
                                     : 'border-line bg-surface text-ink/65'
                                 }`}
                               >
@@ -791,7 +791,7 @@ export default function App() {
                             onClick={() => selectTaskForTimer(task)}
                             className={`px-2.5 py-1 border font-mono text-[11px] flex items-center gap-1 transition-colors ${
                               isSelectedForTimer
-                                ? 'border-teal bg-tealdk text-ink font-bold'
+                                ? 'border-teal bg-teal text-bg font-bold'
                                 : 'border-line bg-surface text-ink/80 hover:text-ink hover:border-teal'
                             }`}
                             title="Für 45/15 Timer auswählen"
@@ -824,11 +824,11 @@ export default function App() {
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <div className="flex items-center gap-2.5">
                   <Activity className="w-4 h-4 text-teal" />
-                  <h2 className="font-comfortaa text-sm sm:text-base font-bold uppercase tracking-wider text-orange">
+                  <h2 className="font-comfortaa text-sm sm:text-base font-semibold uppercase tracking-wider text-strong">
                     Wochen-Matrix (Mo – So)
                   </h2>
                 </div>
-                <span className="font-mono text-xs text-orange font-bold">
+                <span className="font-mono text-xs text-strong font-bold">
                   {totalWeeklyHours} STD FOKUS
                 </span>
               </div>
@@ -836,14 +836,14 @@ export default function App() {
               <div className="grid grid-cols-2 gap-3 font-mono">
                 <div className="border border-line bg-bg p-3">
                   <div className="text-[10px] text-ink/65 uppercase">45M FOKUS-BLÖCKE (WOCHE)</div>
-                  <div className="text-2xl font-bold text-orange mt-1">
+                  <div className="text-2xl font-bold text-strong mt-1">
                     {totalWeeklyFocusBlocks}{' '}
                     <span className="text-xs font-normal text-ink/80">({totalWeeklyMinutes} Min)</span>
                   </div>
                 </div>
                 <div className="border border-line bg-bg p-3">
                   <div className="text-[10px] text-ink/65 uppercase">ERLEDIGTE ZIELE (WOCHE)</div>
-                  <div className="text-2xl font-bold text-orange mt-1">
+                  <div className="text-2xl font-bold text-strong mt-1">
                     {totalWeeklyGoals}{' '}
                     <span className="text-xs font-normal text-ink/80">TASKS</span>
                   </div>
@@ -865,11 +865,11 @@ export default function App() {
                       <div key={dayItem.day} className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs font-mono">
                           <div className="flex items-center gap-2">
-                            <span className={`w-7 font-bold ${isToday ? 'text-orange' : 'text-ink'}`}>
+                            <span className={`w-7 font-bold ${isToday ? 'text-strong' : 'text-ink'}`}>
                               {dayItem.day}
                             </span>
                             {isToday && (
-                              <span className="text-[10px] px-1.5 bg-tealdk text-ink">HEUTE</span>
+                              <span className="text-[10px] px-1.5 bg-teal text-bg">HEUTE</span>
                             )}
                           </div>
 
@@ -905,7 +905,7 @@ export default function App() {
                         <div className="w-full h-2.5 bg-surface border border-line overflow-hidden">
                           <div
                             className={`h-full transition-all duration-300 ${
-                              isToday ? 'bg-teal' : 'bg-tealdk'
+                              isToday ? 'bg-teal' : 'bg-muted'
                             }`}
                             style={{ width: `${barPercent}%` }}
                           />
@@ -922,7 +922,7 @@ export default function App() {
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <div className="flex items-center gap-2.5">
                   <Award className="w-4 h-4 text-teal" />
-                  <h2 className="font-comfortaa text-sm sm:text-base font-bold uppercase tracking-wider text-orange">
+                  <h2 className="font-comfortaa text-sm sm:text-base font-semibold uppercase tracking-wider text-strong">
                     Wochen-Reflexion & Meilensteine
                   </h2>
                 </div>
@@ -944,7 +944,7 @@ export default function App() {
                         <span className="w-2 h-2 bg-teal flex-shrink-0" />
                         <span className="font-comfortaa text-xs text-ink truncate">{item.text}</span>
                       </div>
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 bg-surface border border-tealdk text-orange flex-shrink-0">
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 bg-surface border border-line text-strong flex-shrink-0">
                         TOP-ZIEL
                       </span>
                     </div>
@@ -956,7 +956,7 @@ export default function App() {
                       className="border border-line bg-bg px-3 py-2 flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-2 h-2 bg-tealdk flex-shrink-0" />
+                        <span className="w-2 h-2 bg-muted flex-shrink-0" />
                         <span className="font-comfortaa text-xs text-ink break-words">{item.text}</span>
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -993,7 +993,7 @@ export default function App() {
                   />
                   <button
                     type="submit"
-                    className={`px-3 py-1.5 font-mono text-xs font-bold uppercase ${BTN_PRIMARY}`}
+                    className={`px-3 py-1.5 font-mono text-xs font-bold uppercase ${BTN_GHOST}`}
                   >
                     + LOG
                   </button>
@@ -1002,7 +1002,7 @@ export default function App() {
 
               <div className="space-y-3 pt-2 border-t border-line">
                 <div className="space-y-1.5">
-                  <label className="block font-mono text-[11px] text-orange uppercase">
+                  <label className="block font-mono text-[11px] text-strong uppercase">
                     // WAS LIEF GUT? (SYSTEM-STÄRKEN & FLOW)
                   </label>
                   <textarea
@@ -1015,7 +1015,7 @@ export default function App() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block font-mono text-[11px] text-orange uppercase">
+                  <label className="block font-mono text-[11px] text-strong uppercase">
                     // WO LAG DER ENGPASS? (REIBUNG & JUSTIERUNG)
                   </label>
                   <textarea
@@ -1071,12 +1071,12 @@ export default function App() {
           className="fixed inset-0 z-50 bg-bg/85 flex items-center justify-center p-4"
         >
           <div className="max-w-md w-full border border-teal bg-surface p-6 space-y-4">
-            <div className="flex items-center gap-2 text-orange font-mono text-xs uppercase tracking-widest">
+            <div className="flex items-center gap-2 text-strong font-mono text-xs uppercase tracking-widest">
               <AlertTriangle className="w-4 h-4 text-teal" />
               <span>SYSTEM-BESTÄTIGUNG ERFORDERLICH</span>
             </div>
 
-            <h3 className="font-comfortaa text-lg font-bold text-orange">
+            <h3 className="font-comfortaa text-lg font-bold text-strong">
               {confirmModal === 'RESET_DEMO'
                 ? 'Demo-Daten für Django wiederherstellen?'
                 : 'Komplettes Dashboard leeren?'}
