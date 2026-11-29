@@ -1,10 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* DESIGN-TOKENS (RGB-Kanäle, damit Tailwind-Opacity funktioniert) */
 :root {
+  color-scheme: dark;
   /* DESIGN.md 2.5 */
   --bg: 0 0 0;           /* #000000 */
   --surface: 10 10 10;   /* #0A0A0A */
