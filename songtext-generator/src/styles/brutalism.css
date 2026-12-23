@@ -1,27 +1,15 @@
+@import './theme.css';
+
 /* ==========================================================================
    DIGITALER BRUTALISMUS
-   Regeln: keine abgerundeten Ecken, keine weichen Schatten, harte Kanten,
-   Asphaltschwarz + Neongrün/Weiss, Monospace für Prompt- und Textfelder.
+   Struktur: keine abgerundeten Ecken, keine weichen Schatten, harte Kanten,
+   Monospace für Prompt- und Textfelder. Alle Farb- und Schriftwerte kommen
+   aus theme.css; hier stehen nur noch Maße und Formen.
    ========================================================================== */
 
 :root {
-  --asphalt: #0a0a0a;
-  --asphalt-raised: #141414;
-  --asphalt-sunken: #050505;
-  --concrete: #1e1e1e;
-  --line: #2e2e2e;
-  --neon: #00ff5f;
-  --neon-dim: #0a3d1c;
-  --white: #ffffff;
-  --grey: #8a8a8a;
-  --grey-dark: #545454;
-  --alarm: #ff2d2d;
-  --warn: #ffd400;
-
-  --border: 2px solid var(--white);
+  --border: 2px solid var(--edge);
   --border-thin: 1px solid var(--line);
-  --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 
   color-scheme: dark;
 }
@@ -35,8 +23,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--asphalt);
-  color: var(--white);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--sans);
   font-size: 14px;
   line-height: 1.4;
@@ -56,7 +44,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--neon);
+  outline: 2px solid var(--signal);
   outline-offset: 1px;
 }
 
@@ -78,7 +66,7 @@ textarea {
 
 .masthead {
   border-bottom: var(--border);
-  background: var(--asphalt);
+  background: var(--bg);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -103,7 +91,7 @@ textarea {
 }
 
 .masthead__title span {
-  color: var(--neon);
+  color: var(--signal);
 }
 
 .masthead__spacer {
@@ -117,14 +105,14 @@ textarea {
   letter-spacing: 0.08em;
   padding: 4px 0;
   min-width: 220px;
-  color: var(--neon);
+  color: var(--signal);
 }
 
 /* ----------------------------------------------------------------- Panel -- */
 
 .panel {
   border: var(--border);
-  background: var(--asphalt-raised);
+  background: var(--bg-raised);
   margin-top: 20px;
 }
 
@@ -133,8 +121,8 @@ textarea {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  background: var(--white);
-  color: var(--asphalt);
+  background: var(--text);
+  color: var(--bg);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -142,7 +130,7 @@ textarea {
 }
 
 .panel__head--neon {
-  background: var(--neon);
+  background: var(--signal);
 }
 
 .panel__head-spacer {
@@ -171,18 +159,18 @@ textarea {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--neon);
+  color: var(--text-calm);
 }
 
 .field__hint {
   font-size: 11px;
-  color: var(--grey);
+  color: var(--text-muted);
   letter-spacing: 0.02em;
 }
 
 .field__control {
   border: var(--border);
-  background: var(--asphalt-sunken);
+  background: var(--bg-sunken);
   padding: 8px 10px;
   width: 100%;
   font-family: var(--mono);
@@ -190,18 +178,18 @@ textarea {
 }
 
 .field__control:focus {
-  border-color: var(--neon);
+  border-color: var(--edge);
   outline: none;
 }
 
 .field__control::placeholder {
-  color: var(--grey-dark);
+  color: var(--text-faint);
 }
 
 select.field__control {
   appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--neon) 50%),
-    linear-gradient(135deg, var(--neon) 50%, transparent 50%);
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-calm) 50%),
+    linear-gradient(135deg, var(--text-calm) 50%, transparent 50%);
   background-position: calc(100% - 16px) center, calc(100% - 11px) center;
   background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
@@ -214,8 +202,8 @@ select.field__control {
 
 .btn {
   border: var(--border);
-  background: var(--asphalt);
-  color: var(--white);
+  background: var(--bg);
+  color: var(--text);
   padding: 7px 12px;
   font-weight: 700;
   font-size: 11px;
@@ -225,29 +213,31 @@ select.field__control {
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--white);
-  color: var(--asphalt);
+  background: var(--text);
+  color: var(--bg);
 }
 
 .btn:active:not(:disabled) {
   transform: translate(1px, 1px);
 }
 
-.btn:disabled {
-  color: var(--grey-dark);
-  border-color: var(--grey-dark);
+.btn:disabled,
+.btn--primary:disabled {
+  background: transparent;
+  color: var(--text-faint);
+  border-color: var(--text-faint);
   cursor: not-allowed;
 }
 
 .btn--primary {
-  background: var(--neon);
-  border-color: var(--neon);
-  color: var(--asphalt);
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--bg);
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--asphalt);
-  color: var(--neon);
+  background: var(--bg);
+  color: var(--signal);
 }
 
 .btn--danger {
@@ -257,18 +247,18 @@ select.field__control {
 
 .btn--danger:hover:not(:disabled) {
   background: var(--alarm);
-  color: var(--asphalt);
+  color: var(--bg);
 }
 
 .btn--ghost {
   border-color: var(--line);
-  color: var(--grey);
+  color: var(--text-muted);
 }
 
 .btn--ghost:hover:not(:disabled) {
-  background: var(--concrete);
-  color: var(--white);
-  border-color: var(--white);
+  background: var(--chrome);
+  color: var(--text);
+  border-color: var(--text);
 }
 
 .btn--icon {
@@ -310,13 +300,13 @@ select.field__control {
 }
 
 .check--on .check__box {
-  background: var(--neon);
-  border-color: var(--neon);
-  color: var(--asphalt);
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--bg);
 }
 
 .check--on {
-  color: var(--neon);
+  color: var(--signal);
 }
 
 .check input {
@@ -330,12 +320,12 @@ select.field__control {
 
 .block {
   border: var(--border);
-  background: var(--asphalt-raised);
+  background: var(--bg-raised);
   margin-top: 16px;
 }
 
 .block--locked {
-  border-color: var(--neon);
+  border-color: var(--signal);
 }
 
 .block--running {
@@ -353,20 +343,20 @@ select.field__control {
   flex-wrap: wrap;
   padding: 8px 12px;
   border-bottom: var(--border);
-  background: var(--concrete);
+  background: var(--chrome);
 }
 
 .block__index {
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--asphalt);
-  background: var(--white);
+  color: var(--bg);
+  background: var(--text);
   padding: 2px 7px;
   font-weight: 700;
 }
 
 .block--locked .block__index {
-  background: var(--neon);
+  background: var(--signal);
 }
 
 .block__label {
@@ -402,7 +392,7 @@ select.field__control {
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--grey);
+  color: var(--text-muted);
   margin: 0 0 8px;
 }
 
@@ -412,12 +402,12 @@ select.field__control {
   letter-spacing: 0.08em;
   padding: 2px 6px;
   border: var(--border-thin);
-  color: var(--grey);
+  color: var(--text-muted);
 }
 
 .tag--on {
-  border-color: var(--neon);
-  color: var(--neon);
+  border-color: var(--signal);
+  color: var(--signal);
 }
 
 .tag--alarm {
@@ -440,7 +430,7 @@ select.field__control {
 
 .strategy {
   border: var(--border-thin);
-  background: var(--asphalt-sunken);
+  background: var(--bg-sunken);
   padding: 8px 10px;
   display: grid;
   gap: 4px;
@@ -449,12 +439,22 @@ select.field__control {
 }
 
 .strategy:hover {
-  border-color: var(--white);
+  border-color: var(--text);
 }
 
 .strategy--on {
-  border-color: var(--neon);
-  background: var(--neon-dim);
+  border-color: var(--edge);
+  border-left: 4px solid var(--signal);
+  background: var(--chrome);
+}
+
+.strategy--on .strategy__short {
+  color: var(--signal);
+}
+
+.strategy--on .strategy__summary {
+  color: var(--text);
+  opacity: 0.75;
 }
 
 .strategy__top {
@@ -468,7 +468,7 @@ select.field__control {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: var(--neon);
+  color: var(--text-calm);
 }
 
 .strategy__name {
@@ -478,7 +478,7 @@ select.field__control {
 
 .strategy__summary {
   font-size: 11px;
-  color: var(--grey);
+  color: var(--text-muted);
 }
 
 /* ---------------------------------------------------- Zeilen-Micro-Editor -- */
@@ -494,11 +494,11 @@ select.field__control {
   align-items: stretch;
   gap: 0;
   border: var(--border-thin);
-  background: var(--asphalt-sunken);
+  background: var(--bg-sunken);
 }
 
 .line--locked {
-  border-color: var(--neon);
+  border-color: var(--signal);
 }
 
 .line__number {
@@ -506,14 +506,14 @@ select.field__control {
   place-items: center;
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--grey);
-  background: var(--concrete);
+  color: var(--text-muted);
+  background: var(--chrome);
   border-right: var(--border-thin);
 }
 
 .line--locked .line__number {
-  background: var(--neon);
-  color: var(--asphalt);
+  background: var(--signal);
+  color: var(--bg);
   font-weight: 700;
 }
 
@@ -524,16 +524,16 @@ select.field__control {
   border-right: var(--border-thin);
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--grey-dark);
+  color: var(--text-faint);
   background: transparent;
 }
 
 .line__lock:hover {
-  color: var(--white);
+  color: var(--text);
 }
 
 .line--locked .line__lock {
-  color: var(--neon);
+  color: var(--signal);
 }
 
 .line__input {
@@ -544,7 +544,7 @@ select.field__control {
 }
 
 .line--locked .line__input {
-  color: var(--neon);
+  color: var(--signal);
 }
 
 .line__tail {
@@ -555,7 +555,7 @@ select.field__control {
 
 .line__remove {
   padding: 0 9px;
-  color: var(--grey-dark);
+  color: var(--text-faint);
   cursor: pointer;
   font-family: var(--mono);
 }
@@ -568,7 +568,7 @@ select.field__control {
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.1em;
-  color: var(--grey-dark);
+  color: var(--text-faint);
   align-self: center;
   padding: 0 8px;
   border-right: var(--border-thin);
@@ -592,7 +592,7 @@ select.field__control {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--grey);
+  color: var(--text-muted);
   margin-right: 4px;
 }
 
@@ -600,8 +600,8 @@ select.field__control {
 
 .preview {
   border: var(--border);
-  border-color: var(--neon);
-  background: var(--asphalt-sunken);
+  border-color: var(--edge);
+  background: var(--bg-sunken);
   margin: 12px;
 }
 
@@ -615,14 +615,14 @@ select.field__control {
   word-break: break-word;
   max-height: 380px;
   overflow: auto;
-  color: var(--neon);
+  color: var(--text-calm);
 }
 
 .error-bar {
   padding: 8px 12px;
   border-top: var(--border-thin);
   border-color: var(--alarm);
-  background: #2a0000;
+  background: var(--alarm-bg);
   color: var(--alarm);
   font-family: var(--mono);
   font-size: 11px;
@@ -646,7 +646,7 @@ select.field__control {
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.08em;
-  color: var(--grey-dark);
+  color: var(--text-faint);
   text-transform: uppercase;
 }
 
@@ -677,7 +677,7 @@ select.field__control {
 
 .duel__column {
   border: var(--border);
-  background: var(--asphalt-sunken);
+  background: var(--bg-sunken);
 }
 
 .duel__head {
@@ -686,20 +686,20 @@ select.field__control {
   gap: 8px;
   padding: 6px 8px;
   border-bottom: var(--border);
-  background: var(--concrete);
+  background: var(--chrome);
 }
 
 .duel__provider {
   font-weight: 700;
   font-size: 12px;
   letter-spacing: 0.12em;
-  color: var(--neon);
+  color: var(--signal);
 }
 
 .duel__model {
   font-family: var(--mono);
   font-size: 10px;
-  color: var(--grey);
+  color: var(--text-muted);
 }
 
 .duel__lines {
@@ -722,7 +722,7 @@ select.field__control {
 .duel__number {
   font-family: var(--mono);
   font-size: 10px;
-  color: var(--grey-dark);
+  color: var(--text-faint);
   text-align: center;
 }
 
@@ -736,7 +736,7 @@ select.field__control {
 .duel__syllables {
   font-family: var(--mono);
   font-size: 10px;
-  color: var(--grey-dark);
+  color: var(--text-faint);
   text-align: center;
 }
 
@@ -744,17 +744,17 @@ select.field__control {
   border-left: var(--border-thin);
   align-self: stretch;
   cursor: pointer;
-  color: var(--neon);
+  color: var(--signal);
   font-size: 14px;
 }
 
 .duel__adopt:hover:not(:disabled) {
-  background: var(--neon);
-  color: var(--asphalt);
+  background: var(--signal);
+  color: var(--bg);
 }
 
 .duel__adopt:disabled {
-  color: var(--grey-dark);
+  color: var(--text-faint);
   cursor: not-allowed;
 }
 
@@ -771,7 +771,7 @@ select.field__control {
 .finding {
   border: var(--border-thin);
   border-left: 4px solid var(--warn);
-  background: var(--asphalt-sunken);
+  background: var(--bg-sunken);
   padding: 8px 10px;
   display: grid;
   gap: 6px;
@@ -797,9 +797,9 @@ select.field__control {
   margin: 0;
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--neon);
+  color: var(--signal);
   border-left: var(--border-thin);
-  border-color: var(--neon);
+  border-color: var(--signal);
   padding-left: 8px;
 }
 
@@ -815,7 +815,7 @@ select.field__control {
 
 .history__item {
   border: var(--border-thin);
-  background: var(--asphalt-sunken);
+  background: var(--bg-sunken);
 }
 
 .history__meta {
@@ -832,7 +832,7 @@ select.field__control {
   font-family: var(--mono);
   font-size: 11px;
   white-space: pre-wrap;
-  color: var(--grey);
+  color: var(--text-muted);
 }
 
 /* ------------------------------------------------- Stream & Silbenmaß ----- */
@@ -841,7 +841,7 @@ select.field__control {
   margin: 0;
   border: var(--border-thin);
   border-color: var(--warn);
-  background: var(--asphalt-sunken);
+  background: var(--bg-sunken);
   padding: 10px;
   font-family: var(--mono);
   font-size: 12px;
@@ -854,7 +854,7 @@ select.field__control {
 .line__syllables {
   font-family: var(--mono);
   font-size: 10px;
-  color: var(--grey-dark);
+  color: var(--text-faint);
   align-self: center;
   padding: 0 7px;
   border-right: var(--border-thin);
@@ -874,7 +874,7 @@ select.field__control {
   gap: 4px;
   border: var(--border-thin);
   border-left: 4px solid var(--alarm);
-  background: #1a0000;
+  background: var(--alarm-bg);
   padding: 8px 10px;
   margin-top: 8px;
 }
@@ -887,7 +887,7 @@ select.field__control {
 
 .diagnosis__remedy {
   font-size: 11px;
-  color: var(--grey);
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
@@ -895,4 +895,48 @@ select.field__control {
   display: grid;
   gap: 6px;
   align-content: start;
+}
+
+
+/* --- Zustände, die kein Signal sind ------------------------------------- */
+
+/* "OK · Modell · Latenz" bestätigt nur; Orange wäre hier ein falscher Alarm. */
+.tag--ok {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+/* --- Bewegung -----------------------------------------------------------
+   Schneller Einstieg, dann steht es. Kein weiches Fade, keine Bewegung für
+   alle, die im System reduzierte Bewegung eingestellt haben.              */
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.panel--settings,
+.preview,
+.duel,
+.findings,
+.stream,
+.diagnosis {
+  animation: enter var(--enter);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel--settings,
+  .preview,
+  .duel,
+  .findings,
+  .stream,
+  .diagnosis {
+    animation: none;
+  }
 }

@@ -74,7 +74,7 @@ export default function SettingsPanel() {
                 {busy ? 'Teste …' : 'Verbindung testen'}
               </Button>
               {result?.ok ? (
-                <span className="tag tag--on">
+                <span className="tag tag--ok">
                   OK · {result.model} · {result.latencyMs} ms
                 </span>
               ) : null}

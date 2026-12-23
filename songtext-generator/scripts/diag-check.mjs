@@ -54,8 +54,8 @@ console.log('1 Rat           :', (await rows.nth(0).locator('.diagnosis__remedy'
 // 2) Richtiger Anthropic-Key
 await page.getByPlaceholder('sk-ant-...').fill('sk-ant-gut');
 await rows.nth(0).getByRole('button', { name: 'Verbindung testen' }).click();
-await rows.nth(0).locator('.tag--on').waitFor({ timeout: 10000 });
-console.log('2 Erfolg        :', await rows.nth(0).locator('.tag--on').textContent());
+await rows.nth(0).locator('.tag--ok').waitFor({ timeout: 10000 });
+console.log('2 Erfolg        :', await rows.nth(0).locator('.tag--ok').textContent());
 console.log('2 Diagnose weg  :', (await rows.nth(0).locator('.diagnosis').count()) === 0 ? 'OK' : 'noch da');
 
 // 3) Gemini: unbekanntes Modell

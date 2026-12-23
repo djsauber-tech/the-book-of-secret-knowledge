@@ -1,0 +1,76 @@
+/* ==========================================================================
+   THEME — Django, Design (Farbpalette und Schrift)
+   Quelle: "Django – Design", Abschnitte Farbpalette, Schrift, Grundhaltung.
+   Einzige Stelle, an der Farbwerte stehen. Der Rest der App benutzt
+   ausschließlich die semantischen Variablen weiter unten.
+   ========================================================================== */
+
+:root {
+  /* --- Vertikal-Verlauf der Palette, oben nach unten -------------------- */
+  --p-teal-deep: #1a3a38; /* Dunkles Teal */
+  --p-teal-grey: #2d5654; /* Teal-Grau */
+  --p-bluegreen: #4a7370; /* Mittleres Blaugrün */
+  --p-bluegreen-light: #6b8a88; /* Helles Blaugrün */
+  --p-grey: #888888; /* Neutral Grau */
+  --p-rust-brown: #976655; /* Rostbraun */
+  --p-rust-red: #c86a3a; /* Rostrot */
+  --p-orange: #d97d3a; /* Warmes Orange — die Signalfarbe */
+
+  /* --- Abgeleitet, nicht aus der Palette --------------------------------
+     Eine Oberfläche braucht Töne, die ein Thumbnail nicht braucht: eine
+     Ebene unter dem dunkelsten Palettenton für eingelassene Felder, und
+     ein Rot, das sich von der Signalfarbe unterscheidet. Beides ist aus
+     der Palette entwickelt, steht aber nicht darin.                      */
+  --d-teal-canvas: #0f201f; /* Grundfläche, dunkler als Dunkles Teal */
+  --d-teal-sunken: #142c2b; /* eingelassene Felder */
+  --d-alarm: #e8453a; /* Fehler — heißer als Rostrot, damit unterscheidbar */
+
+  /* Warum die Grundfläche dunkler ist als der dunkelste Palettenton:
+     Die Palette ist für Thumbnails gemacht — große Schrift, aus Entfernung
+     gelesen. Gegen #1a3a38 erreicht Beschriftung in 11px nur rund 3,3:1 und
+     ist damit grenzwertig. Gegen #0f201f liegen helles Blaugrün (4,5:1),
+     Neutralgrau (4,8:1) und die Signalfarbe (5,6:1) über der Schwelle.
+     Gleicher Farbton, nur dunkler — die Palettentöne selbst bleiben
+     unangetastet und liegen alle darauf. */
+
+  --p-white: #ffffff;
+
+  /* --- Semantische Zuordnung -------------------------------------------
+     "Kühl und aufgeräumt, aber mit Kante": die Fläche bleibt teal-grau,
+     das Orange ist Signal und wird sparsam eingesetzt — für die primäre
+     Aktion und für alles, was fixiert ist. Ruhige Zustände und Beschriftung
+     tragen das helle Blaugrün, nicht das Orange.                          */
+  --bg: var(--d-teal-canvas);
+  --bg-raised: var(--p-teal-deep);
+  --bg-sunken: var(--d-teal-sunken);
+  --chrome: var(--p-teal-grey);
+  --line: var(--p-bluegreen);
+  --edge: var(--p-bluegreen-light);
+
+  --signal: var(--p-orange);
+  --signal-deep: var(--p-rust-red);
+  --signal-dim: var(--p-rust-brown);
+
+  --text: var(--p-white);
+  --text-calm: var(--p-bluegreen-light);
+  --text-muted: var(--p-grey);
+  --text-faint: var(--p-bluegreen-light);
+
+  --ok: var(--p-bluegreen-light);
+  --warn: var(--p-rust-red);
+  --alarm: var(--d-alarm);
+  --alarm-bg: #3a1410;
+
+  /* --- Schrift ----------------------------------------------------------
+     "Nüchtern-industriell, fette Grotesk, klare Kanten. Kein Stencil."
+     Archivo aus den beiden offenen Kandidaten; auf Roboto umstellen heißt,
+     hier eine Zeile zu ändern. Monospace bleibt für Prompt- und Textfelder,
+     weil dort Zeichenbreite zählt.                                        */
+  --sans: 'Archivo', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+
+  /* --- Bewegung ---------------------------------------------------------
+     "Präzise und direkt, kein weiches Fade – schneller Einstieg
+     (0,4 s ease-out), Haltezeit, lineare Ausstiege."                      */
+  --enter: 0.4s cubic-bezier(0, 0, 0.2, 1) both;
+}

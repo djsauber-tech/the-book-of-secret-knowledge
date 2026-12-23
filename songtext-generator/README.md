@@ -115,10 +115,41 @@ Kontext und Ausgabeformat.
 
 ## Design
 
-Digitaler Brutalismus: keine abgerundeten Ecken (global per `border-radius: 0`
-erzwungen), keine weichen Schatten, Asphaltschwarz mit Neongrün und reinem Weiß
-als einzige Kontrastfarben. Monospace für alle Prompt-, Text- und Zeilenfelder,
-serifenlose Schrift für das UI-Chrom.
+Die Oberfläche folgt den Designregeln aus „Django – Design" (Farbpalette,
+Schrift, Grundhaltung). Alle Farb- und Schriftwerte stehen in
+`src/styles/theme.css` — der einzigen Datei, die Hex-Werte enthält; der Rest
+des Stylesheets benutzt nur semantische Variablen.
+
+**Grundhaltung** „kühl und aufgeräumt, aber mit Kante": die brutalistische
+Struktur bleibt — keine abgerundeten Ecken (global erzwungen), keine weichen
+Schatten, Monospace für Prompt-, Text- und Zeilenfelder.
+
+**Signalfarbe.** Das warme Orange (`#d97d3a`) ist laut Regelwerk Signal- und
+Warnfarbe und wird entsprechend sparsam eingesetzt: für die primäre Aktion und
+für alles, was fixiert ist (gelockte Blöcke und Zeilen, aktive Strategien als
+Kantenbalken). Ruhige Zustände — Beschriftungen, Fokusrahmen, Prompt-Vorschau,
+die Erfolgsmeldung des Verbindungstests — tragen das helle Blaugrün. Eine
+Oberfläche, die durchgehend in der Signalfarbe leuchtet, hat keine mehr.
+
+**Zwei Töne sind abgeleitet, nicht aus der Palette**, und in `theme.css` als
+solche markiert:
+
+- Die Grundfläche (`#0f201f`) ist dunkler als der dunkelste Palettenton. Die
+  Palette ist für Thumbnails gemacht: große Schrift, aus Entfernung gelesen.
+  Gegen `#1a3a38` erreicht Beschriftung in 11 px nur rund 3,3:1. Gegen
+  `#0f201f` liegen helles Blaugrün (4,5:1), Neutralgrau (4,8:1) und die
+  Signalfarbe (5,6:1) über der Lesbarkeitsschwelle. Gleicher Farbton, nur
+  dunkler — die Palettentöne selbst bleiben unangetastet.
+- Ein Fehlerrot (`#e8453a`), das sich vom Rostrot der Palette unterscheiden
+  lässt. Die Palette kennt keine Fehlerfarbe, und ein Fehler darf nicht
+  aussehen wie ein Signal.
+
+**Schrift:** Archivo (fette Grotesk, klare Kanten, kein Stencil). Die Regeln
+lassen Roboto und Archivo offen — auf Roboto umzustellen heißt, in `theme.css`
+eine Zeile zu ändern.
+
+**Bewegung:** schneller Einstieg (0,4 s ease-out), dann steht es. Kein weiches
+Fade. Wer im System reduzierte Bewegung eingestellt hat, bekommt keine.
 
 ## Varianten-Duell
 
