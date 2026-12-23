@@ -10,6 +10,7 @@ Modellwechsel und harte Strategie-Vorgaben weniger stereotyp ausfällt.
 ```bash
 npm install
 npm run dev       # http://localhost:5173
+npm run dev:lan   # zusätzlich im WLAN erreichbar (Handy, Tablet)
 npm run build     # Produktions-Build nach dist/
 npm run smoke     # Logik-Test ohne Netz: Prompts, Locks, Kritik, Silben, Export
 npm run ui-check  # End-to-End im Browser, beide APIs gefälscht (siehe unten)
@@ -196,3 +197,40 @@ Die Klassifizierung sitzt in `services/diagnostics.js` und arbeitet auf dem
 Antwortkörper, den die Transportschicht am Fehler mitführt — nicht auf
 Textvergleichen der Fehlermeldung. `npm run smoke` prüft sie gegen die echten
 Nutzlasten beider Anbieter.
+
+## Vom Handy aus benutzen
+
+Ein iPhone oder Android-Gerät kann die App nicht selbst starten — dort läuft
+kein Node. Zwei Wege führen trotzdem hin.
+
+**Im eigenen WLAN**, ohne irgendetwas zu veröffentlichen:
+
+```bash
+npm run dev:lan
+```
+
+Vite nennt dann neben `Local:` auch eine `Network:`-Adresse wie
+`http://192.168.1.42:5173/`. Diese im Handy-Browser öffnen, während Rechner und
+Handy im selben WLAN sind und das Terminal offen bleibt. Dabei ist der
+Dev-Server für jedes Gerät im Netz erreichbar — im Heimnetz unkritisch, in
+einem fremden WLAN besser nicht.
+
+**Als gehostete Seite.** Die App ist reines Browser-JavaScript ohne Backend,
+`npm run build` erzeugt in `dist/` eine statische Seite, die jeder Webspace
+ausliefern kann. `base` steht auf `'./'`, der Build läuft deshalb auch unter
+einem Unterpfad wie `https://name.github.io/repo/`.
+
+Zwei Dinge dabei im Blick behalten:
+
+- Die Keys liegen im `localStorage` des jeweiligen Browsers, nicht auf dem
+  Server — eine gehostete Seite gibt also keinen Key an Dritte weiter. Wer die
+  Seite öffnet, braucht eigene Keys. Trotzdem ist eine öffentlich auffindbare
+  Seite, in die man API-Keys tippt, kein schönes Muster: besser mit
+  Zugriffsschutz hosten (Netlify, Cloudflare Pages und Vercel können das).
+- iOS Safari räumt `localStorage` einer Seite auf, die sieben Tage nicht
+  besucht wurde. Keys und Songstand können dort also verschwinden. Den
+  Projektstand regelmäßig als `.json` exportieren.
+
+**Nicht möglich** ist der Betrieb als Claude-Artifact: solche Seiten laufen in
+einer Sandbox, die `fetch` zu fremden Hosts blockiert — die App käme weder an
+Anthropic noch an Google.

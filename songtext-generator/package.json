@@ -6,6 +6,7 @@
   "description": "Multi-LLM Songtext-Generator - Claude + Gemini, blockweise, mit Line-Locking",
   "scripts": {
     "dev": "vite",
+    "dev:lan": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
     "smoke": "node scripts/smoke.mjs",
