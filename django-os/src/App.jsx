@@ -750,16 +750,16 @@ export default function App() {
 
                           <div className="space-y-1.5 min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono text-xs font-bold px-1.5 py-0.5 bg-surface border border-line text-strong">
+                              <span className="tag font-mono text-xs font-bold px-2.5 py-0.5 bg-surface border border-line text-strong">
                                 {task.timeSlot}
                               </span>
-                              <span className="font-mono text-[10px] px-2 py-0.5 bg-surface border border-line text-ink/80">
+                              <span className="tag font-mono text-[10px] px-2.5 py-0.5 bg-surface border border-line text-ink/80">
                                 {catObj.short}
                               </span>
                               <button
                                 onClick={() => toggleTaskPriority(task.id)}
                                 title="Priorität umschalten (Fokus vs. Optional)"
-                                className={`font-mono text-[10px] px-2 py-0.5 border transition-colors ${
+                                className={`tag font-mono text-[10px] px-2.5 py-0.5 border transition-colors ${
                                   task.priority === 'FOCUS'
                                     ? 'border-teal bg-raised text-ink font-semibold'
                                     : 'border-line bg-surface text-ink/65'
@@ -869,7 +869,7 @@ export default function App() {
                               {dayItem.day}
                             </span>
                             {isToday && (
-                              <span className="text-[10px] px-1.5 bg-teal text-bg">HEUTE</span>
+                              <span className="tag text-[10px] px-2.5 bg-teal text-bg">HEUTE</span>
                             )}
                           </div>
 
@@ -944,7 +944,7 @@ export default function App() {
                         <span className="w-2 h-2 bg-teal flex-shrink-0" />
                         <span className="font-comfortaa text-xs text-ink truncate">{item.text}</span>
                       </div>
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 bg-surface border border-line text-strong flex-shrink-0">
+                      <span className="tag font-mono text-[10px] px-2.5 py-0.5 bg-surface border border-line text-strong flex-shrink-0">
                         TOP-ZIEL
                       </span>
                     </div>
@@ -960,7 +960,7 @@ export default function App() {
                         <span className="font-comfortaa text-xs text-ink break-words">{item.text}</span>
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 bg-surface border border-line text-ink/70">
+                        <span className="tag font-mono text-[10px] px-2.5 py-0.5 bg-surface border border-line text-ink/70">
                           LOG
                         </span>
                         <button

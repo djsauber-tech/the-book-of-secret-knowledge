@@ -67,3 +67,9 @@ footer,
 [class~='border'][class*='h-4'] {
   overflow: hidden;
 }
+
+/* Tags / Labels als Pill (DESIGN.md) */
+.tag,
+[class~='border'].tag {
+  border-radius: 999px;
+}
