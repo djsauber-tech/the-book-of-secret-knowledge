@@ -5,6 +5,76 @@ mehrere KI-Modelle hinweg erzeugt — jeder Song-Block kann von Claude (Anthropi
 oder Gemini (Google) geschrieben werden. Ziel ist ein Text, der durch den
 Modellwechsel und harte Strategie-Vorgaben weniger stereotyp ausfällt.
 
+## Erste Schritte
+
+### Voraussetzungen prüfen
+
+```bash
+node -v; git --version
+```
+
+Zwei Versionsnummern = alles da. Sonst: Node von [nodejs.org](https://nodejs.org)
+(grüne LTS-Taste), Git bietet macOS beim ersten Aufruf selbst zum Installieren an.
+Nach der Node-Installation das Terminal einmal schließen und neu öffnen.
+
+### Einmalig einrichten
+
+```bash
+cd ~
+git clone https://github.com/djsauber-tech/the-book-of-secret-knowledge.git
+cd the-book-of-secret-knowledge
+git checkout claude/multi-llm-songtext-generator-tjnpie
+cd songtext-generator
+npm install
+```
+
+Gibt `git clone` aus, der Ordner bestehe schon, ist er schon da — dann nur
+hineinwechseln und mit `git pull` aktualisieren (siehe unten).
+
+### API-Keys besorgen
+
+Ohne mindestens einen Key kann die App nichts erzeugen.
+
+| Anbieter | Wo | Format | Hinweis |
+| --- | --- | --- | --- |
+| Anthropic (Claude) | [console.anthropic.com](https://console.anthropic.com) → API Keys | `sk-ant-…` | Guthaben muss aufgeladen sein |
+| Google (Gemini) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `AIza…` | mit Google-Konto anmelden |
+
+Eingetragen werden sie in der App unter **SETTINGS**, danach pro Anbieter
+**VERBINDUNG TESTEN** drücken. Erwartet wird `OK · Modell · Latenz`; andernfalls
+steht der Grund im Klartext da (siehe *Erster Lauf und Fehlerdiagnose*).
+
+Beide Keys braucht nur das Varianten-Duell. Mit einem Key läuft alles andere,
+und die Kreuz-Kritik wird zur Selbstkritik — die Oberfläche weist darauf hin.
+
+### Jedes Mal starten
+
+```bash
+cd ~/the-book-of-secret-knowledge/songtext-generator && npm run dev
+```
+
+Dann [localhost:5173](http://localhost:5173) im Browser. Das Terminal bleibt
+offen, solange die App läuft; beendet wird mit `Strg+C`.
+
+### Auf den neuesten Stand bringen
+
+```bash
+cd ~/the-book-of-secret-knowledge
+git pull origin claude/multi-llm-songtext-generator-tjnpie
+cd songtext-generator && npm install
+```
+
+Nötig, wenn hier neue Commits dazugekommen sind — ein Checkout von gestern
+kennt die Änderungen von heute nicht.
+
+### Was wo gespeichert wird
+
+Keys und Songstand liegen im `localStorage` **des jeweiligen Browsers**, nicht
+im Projekt und nicht auf einem Server. Sie wandern also nicht mit, wenn du den
+Browser oder den Rechner wechselst, und ein geleerter Browser-Speicher nimmt
+sie mit. Deshalb: den Projektstand regelmäßig über **.json** exportieren — der
+Export enthält bewusst keine Keys und ist damit gefahrlos abzulegen.
+
 ## Start
 
 ```bash
