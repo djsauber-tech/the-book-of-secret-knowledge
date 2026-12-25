@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drehbuch-Werkstatt</title>
+<meta name="claude:search" content="Ein geführter Drehbuch-Editor auf Deutsch. Man gibt Titel und Idee ein, legt Szenen an und wird gefragt, wer was sagt und was passiert. Das Ergebnis erscheint als formatiertes Drehbuch und lässt sich als PDF oder Textdatei speichern.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<style>
+/* Layout: eine Spalte wie ein Manuskriptstapel; Schreiben und Lesen als zwei Ansichten */
+:root{
+  --bg:#e7ebee; --karte:#fbfcfc; --tinte:#17222b; --leise:#586773; --linie:#c6d0d7;
+  --akzent:#a8261d; --akzenttext:#ffffff;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --satz:"Courier Prime","Courier New",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11181e; --karte:#1a242c; --tinte:#e6edf1; --leise:#97a7b3; --linie:#304049;
+  --akzent:#f0786a; --akzenttext:#1a0b09; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#11181e; --karte:#1a242c; --tinte:#e6edf1; --leise:#97a7b3; --linie:#304049;
+  --akzent:#f0786a; --akzenttext:#1a0b09; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tinte);font:16px/1.5 var(--display)}
+main{max-width:44rem;margin:0 auto;padding:20px 16px 80px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:clamp(2rem,9vw,3.2rem);font-weight:800;line-height:1;margin:0;letter-spacing:-.02em}
+h1 span{display:block;width:3.5rem;height:8px;background:var(--akzent);margin-bottom:10px}
+h2{font-size:1.15rem;margin:0}
+.zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.karte{background:var(--karte);border:1px solid var(--linie);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--leise)}
+input,textarea,select{font:16px/1.4 var(--satz);color:var(--tinte);background:var(--bg);border:1px solid var(--linie);border-radius:4px;padding:9px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:3.2em}
+button{font:600 .95rem var(--display);color:var(--tinte);background:var(--karte);border:1px solid var(--linie);border-radius:4px;padding:9px 13px;cursor:pointer}
+button:hover{border-color:var(--tinte)}
+button.haupt{background:var(--akzent);border-color:var(--akzent);color:var(--akzenttext)}
+button.klein{padding:4px 10px;font-size:.85rem;font-weight:400}
+:focus-visible{outline:3px solid var(--akzent);outline-offset:1px}
+.reiter button[aria-pressed="true"]{background:var(--tinte);color:var(--bg);border-color:var(--tinte)}
+.raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:8px}
+.szene{border-top:6px solid var(--tinte)}
+.element{border-left:3px solid var(--linie);padding-left:10px;display:flex;flex-direction:column;gap:6px}
+.element.dialog{border-left-color:var(--akzent)}
+.kopf{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:.9rem;font-weight:600}
+.frage{font-weight:600}
+#status{font-size:.85rem;color:var(--leise);min-height:1.4em}
+.blatt{background:#fff;color:#111;border-radius:3px;padding:28px 18px;font:14px/1.45 var(--satz);box-shadow:0 2px 14px #0003;overflow-wrap:anywhere}
+.blatt p{margin:0 0 1em;white-space:pre-wrap}
+.blatt .titel{text-align:center;text-transform:uppercase;font-weight:700}
+.blatt .mitte{text-align:center}
+.blatt .szenenkopf{font-weight:700;text-transform:uppercase;margin-top:2em}
+.blatt .figur{margin:0 0 0 34%;text-transform:uppercase}
+.blatt .klammer{margin:0 18% 0 26%}
+.blatt .rede{margin:0 12% 1em 17%}
+.blatt .uebergang{text-align:right;text-transform:uppercase}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><h1><span></span>Drehbuch-Werkstatt</h1></header>
+
+  <div class="zeile">
+    <select id="wahl" aria-label="Drehbuch wählen" style="flex:1 1 12rem;width:auto"></select>
+    <button id="neu">Neues Drehbuch</button>
+  </div>
+  <div id="status" role="status">Lädt …</div>
+
+  <nav class="zeile reiter">
+    <button id="rSchreiben" aria-pressed="true">Schreiben</button>
+    <button id="rLesen" aria-pressed="false">Drehbuch ansehen</button>
+  </nav>
+
+  <div id="schreiben" style="display:flex;flex-direction:column;gap:16px"></div>
+
+  <div id="lesen" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div class="zeile">
+      <button class="haupt" id="pdf" hidden>Als PDF speichern</button>
+      <button id="txt" hidden>Als Textdatei speichern</button>
+      <button id="kopie">Text kopieren</button>
+    </div>
+    <article class="blatt" id="blatt"></article>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const LS='drehbuch-werkstatt-v1';
+const ARTEN={dialog:'Jemand sagt etwas',handlung:'Etwas passiert',ton:'Kamera oder Ton',uebergang:'Übergang'};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let lokal={scripts:{},offen:{},weg:{},aktuell:null};
+try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.scripts)lokal=Object.assign(lokal,s)}catch(e){}
+let col=null,downloads=null,timer=null,schreibt=false,ansicht='schreiben',loeschFrage=null;
+
+const merkeLokal=()=>{try{localStorage.setItem(LS,JSON.stringify(lokal))}catch(e){}};
+const leer=()=>({id:uid(),titel:'',autor:'',idee:'',szenen:[],stand:Date.now()});
+const akt=()=>lokal.scripts[lokal.aktuell];
+function status(t){$('status').textContent=t}
+
+function geaendert(){
+  const s=akt();s.stand=Date.now();lokal.offen[s.id]=true;merkeLokal();
+  status('Speichert …');clearTimeout(timer);timer=setTimeout(sichern,900);
+}
+async function sichern(){
+  if(!col){status('Gespeichert nur in diesem Browser.');return}
+  if(schreibt){clearTimeout(timer);timer=setTimeout(sichern,900);return}
+  schreibt=true;
+  try{
+    for(const id of Object.keys(lokal.weg)){await col.doc(id).delete();delete lokal.weg[id]}
+    for(const id of Object.keys(lokal.offen)){
+      const s=lokal.scripts[id];if(!s){delete lokal.offen[id];continue}
+      const stand=s.stand;
+      await col.doc(id).set(JSON.parse(JSON.stringify(s)));
+      if(s.stand===stand)delete lokal.offen[id];
+    }
+    status(Object.keys(lokal.offen).length?'Speichert …':'Gespeichert.');
+  }catch(e){status('Speichern in der Cloud ging nicht. Dein Text liegt noch in diesem Browser, der nächste Tastendruck versucht es erneut.')}
+  schreibt=false;merkeLokal();
+}
+
+function el(tag,attrs,...kinder){
+  const n=document.createElement(tag);
+  for(const k in attrs||{}){
+    if(k.startsWith('on'))n.addEventListener(k.slice(2),attrs[k]);
+    else if(k==='class')n.className=attrs[k];
+    else n.setAttribute(k,attrs[k]);
+  }
+  n.append(...kinder.filter(x=>x!=null));return n;
+}
+function feld(beschriftung,objekt,schluessel,opt={}){
+  const e=el(opt.lang?'textarea':'input',{id:'f-'+objekt.id+'-'+schluessel,placeholder:opt.hinweis||''});
+  if(opt.liste)e.setAttribute('list',opt.liste);
+  e.value=objekt[schluessel]||'';
+  e.addEventListener('input',()=>{objekt[schluessel]=e.value;geaendert();if(schluessel==='titel')auswahl()});
+  return el('label',{},beschriftung,e);
+}
+function wahlfeld(beschriftung,objekt,schluessel,werte){
+  const e=el('select',{id:'f-'+objekt.id+'-'+schluessel});
+  werte.forEach(w=>e.append(el('option',{},w)));
+  e.value=objekt[schluessel];
+  e.addEventListener('change',()=>{objekt[schluessel]=e.value;geaendert()});
+  return el('label',{},beschriftung,e);
+}
+const figuren=s=>[...new Set(s.szenen.flatMap(z=>z.teile).filter(t=>t.art==='dialog'&&t.figur?.trim()).map(t=>t.figur.trim()))];
+
+function knopfZweimal(text,schluessel,tun){
+  const b=el('button',{class:'klein',type:'button'},loeschFrage===schluessel?'Wirklich löschen?':text);
+  b.addEventListener('click',()=>{
+    if(loeschFrage===schluessel){loeschFrage=null;tun()}else{loeschFrage=schluessel;b.textContent='Wirklich löschen?'}
+  });
+  return b;
+}
+function schiebe(liste,i,d){const j=i+d;if(j<0||j>=liste.length)return;[liste[i],liste[j]]=[liste[j],liste[i]];geaendert();zeichne()}
+const pfeil=(z,name,tun)=>el('button',{class:'klein',type:'button','aria-label':name,onclick:tun},z);
+
+function neuesTeil(szene,art,figur){
+  const t={id:uid(),art,text:''};
+  if(art==='dialog'){t.figur=figur||'';t.klammer=''}
+  if(art==='uebergang')t.text='SCHNITT AUF:';
+  szene.teile.push(t);geaendert();zeichne();
+  const ziel=$('f-'+t.id+'-'+(art==='dialog'&&!figur?'figur':'text'));ziel?.focus();
+}
+
+function teilKarte(szene,t,i){
+  const kopf=el('div',{class:'kopf'},ARTEN[t.art],el('span',{class:'zeile'},
+    pfeil('↑','Nach oben',()=>schiebe(szene.teile,i,-1)),
+    pfeil('↓','Nach unten',()=>schiebe(szene.teile,i,1)),
+    knopfZweimal('Löschen',t.id,()=>{szene.teile.splice(i,1);geaendert();zeichne()})));
+  const k=el('div',{class:'element '+t.art},kopf);
+  if(t.art==='dialog')k.append(
+    el('div',{class:'raster'},feld('Wer spricht?',t,'figur',{liste:'figuren'}),feld('Wie? (freiwillig)',t,'klammer',{hinweis:'flüstert, aus dem Off'})),
+    feld('Was sagt die Figur?',t,'text',{lang:true}));
+  else if(t.art==='handlung')k.append(feld('Was sieht man?',t,'text',{lang:true}));
+  else if(t.art==='ton')k.append(feld('Was macht Kamera oder Ton?',t,'text',{lang:true,hinweis:'Nahaufnahme der Hand. Draußen bellt ein Hund.'}));
+  else k.append(feld('Übergang',t,'text'));
+  return k;
+}
+
+function szeneKarte(s,z,n){
+  const k=el('section',{class:'karte szene'},
+    el('div',{class:'kopf'},el('h2',{},'Szene '+(n+1)),el('span',{class:'zeile'},
+      pfeil('↑','Szene nach oben',()=>schiebe(s.szenen,n,-1)),
+      pfeil('↓','Szene nach unten',()=>schiebe(s.szenen,n,1)),
+      knopfZweimal('Szene löschen',z.id,()=>{s.szenen.splice(n,1);geaendert();zeichne()}))),
+    el('div',{class:'raster'},
+      wahlfeld('Drinnen oder draußen?',z,'raum',['INNEN','AUSSEN','INNEN/AUSSEN']),
+      feld('Wo?',z,'ort',{hinweis:'Küche'}),
+      wahlfeld('Wann?',z,'zeit',['TAG','NACHT','MORGEN','ABEND','SPÄTER','DURCHGEHEND'])));
+  z.teile.forEach((t,i)=>k.append(teilKarte(z,t,i)));
+  k.append(el('div',{class:'frage'},'Was kommt als Nächstes?'));
+  k.append(el('div',{class:'zeile'},...Object.keys(ARTEN).map(a=>el('button',{type:'button',class:a==='dialog'?'haupt':'',onclick:()=>neuesTeil(z,a)},ARTEN[a]))));
+  const namen=figuren(s);
+  if(namen.length)k.append(el('div',{class:'zeile'},el('span',{},'Direkt sprechen lassen:'),...namen.map(f=>el('button',{type:'button',class:'klein',onclick:()=>neuesTeil(z,'dialog',f)},f))));
+  return k;
+}
+
+function auswahl(){
+  const w=$('wahl');w.textContent='';
+  Object.values(lokal.scripts).sort((a,b)=>b.stand-a.stand).forEach(s=>w.append(el('option',{value:s.id},s.titel||'Ohne Titel')));
+  w.value=lokal.aktuell;
+}
+
+function zeichne(){
+  if(!akt()){lokal.aktuell=Object.keys(lokal.scripts)[0]||null}
+  if(!akt()){const s=leer();lokal.scripts[s.id]=s;lokal.aktuell=s.id}
+  const s=akt(),box=$('schreiben'),y=scrollY;
+  auswahl();box.textContent='';
+  box.append(el('section',{class:'karte'},
+    feld('Überschrift',s,'titel',{hinweis:'Wie heißt dein Film?'}),
+    feld('Deine Idee',s,'idee',{lang:true,hinweis:'Worum geht es, in zwei oder drei Sätzen?'}),
+    feld('Geschrieben von (freiwillig)',s,'autor')));
+  s.szenen.forEach((z,n)=>box.append(szeneKarte(s,z,n)));
+  box.append(el('datalist',{id:'figuren'},...figuren(s).map(f=>el('option',{value:f}))));
+  box.append(el('button',{type:'button',class:'haupt',onclick:()=>{
+    const z={id:uid(),raum:'INNEN',ort:'',zeit:'TAG',teile:[]};s.szenen.push(z);geaendert();zeichne();$('f-'+z.id+'-ort')?.focus();
+  }},s.szenen.length?'Neue Szene':'Erste Szene anlegen'));
+  box.append(el('div',{class:'zeile'},knopfZweimal('Dieses Drehbuch löschen','buch'+s.id,()=>{
+    delete lokal.scripts[s.id];delete lokal.offen[s.id];lokal.weg[s.id]=true;lokal.aktuell=null;merkeLokal();zeichne();sichern();
+  })));
+  scrollTo(0,y);
+  if(ansicht==='lesen')blatt();
+}
+
+/* Ein Drehbuch als Liste von [Sorte, Text], Grundlage für Ansicht, PDF und Textdatei */
+function zeilen(){
+  const s=akt(),r=[['titel',s.titel||'Ohne Titel']];
+  if(s.autor)r.push(['mitte','von '+s.autor]);
+  if(s.idee)r.push(['mitte',s.idee]);
+  s.szenen.forEach((z,n)=>{
+    r.push(['szenenkopf',(n+1)+'. '+z.raum+'. '+(z.ort||'ORT OFFEN').toUpperCase()+' - '+z.zeit]);
+    z.teile.forEach(t=>{
+      if(t.art==='dialog'){
+        r.push(['figur',(t.figur||'?').toUpperCase()]);
+        if(t.klammer)r.push(['klammer','('+t.klammer+')']);
+        r.push(['rede',t.text||'']);
+      }else if(t.text)r.push([t.art==='uebergang'?'uebergang':'handlung',t.text]);
+    });
+  });
+  return r;
+}
+function blatt(){const b=$('blatt');b.textContent='';zeilen().forEach(([c,t])=>b.append(el('p',{class:c},t)))}
+function alsText(){
+  const ein={figur:'                    ',klammer:'               ',rede:'          ',uebergang:'                                        '};
+  return zeilen().map(([c,t])=>(ein[c]||'')+t.replace(/\n/g,'\n'+(ein[c]||''))+(c==='figur'||c==='klammer'?'':'\n')).join('\n');
+}
+function alsPdf(){
+  const d=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  /* links, Breite in mm */
+  const satz={titel:[25,160],mitte:[25,160],szenenkopf:[38,147],handlung:[38,147],figur:[93,70],klammer:[78,70],rede:[63,95],uebergang:[38,147]};
+  let y=25;d.setFontSize(12);
+  const liste=zeilen();
+  liste.forEach(([c,t],i)=>{
+    const [x,w]=satz[c];
+    d.setFont('courier',c==='titel'||c==='szenenkopf'?'bold':'normal');
+    const teile=d.splitTextToSize(c==='titel'||c==='uebergang'?t.toUpperCase():t,w);
+    if(y>250&&(c==='szenenkopf'||c==='figur')){d.addPage();y=25}
+    teile.forEach(z=>{
+      if(y>275){d.addPage();y=25}
+      if(c==='titel'||c==='mitte')d.text(z,105,y,{align:'center'});
+      else if(c==='uebergang')d.text(z,185,y,{align:'right'});
+      else d.text(z,x,y);
+      y+=5;
+    });
+    if(c!=='figur'&&c!=='klammer')y+=5;
+    if(liste[i+1]?.[0]==='szenenkopf')y+=4;
+  });
+  return d.output('blob');
+}
+async function speichern(endung,data){
+  const name=(akt().titel||'drehbuch').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'drehbuch';
+  try{await downloads.save({filename:name+'.'+endung,data});status('Datei gespeichert.')}
+  catch(e){status(e.code==='declined'?'Nicht gespeichert, du hast abgebrochen.':'Die Datei ließ sich hier nicht speichern. Nimm „Text kopieren“.')}
+}
+
+function zeige(a){
+  ansicht=a;$('schreiben').hidden=a!=='schreiben';$('lesen').hidden=a!=='lesen';
+  $('rSchreiben').setAttribute('aria-pressed',a==='schreiben');$('rLesen').setAttribute('aria-pressed',a==='lesen');
+  if(a==='lesen')blatt();
+}
+$('rSchreiben').onclick=()=>zeige('schreiben');
+$('rLesen').onclick=()=>zeige('lesen');
+$('wahl').onchange=e=>{lokal.aktuell=e.target.value;merkeLokal();zeichne()};
+$('neu').onclick=()=>{const s=leer();lokal.scripts[s.id]=s;lokal.aktuell=s.id;merkeLokal();zeige('schreiben');zeichne();$('f-'+s.id+'-titel').focus()};
+$('pdf').onclick=()=>speichern('pdf',alsPdf());
+$('txt').onclick=()=>speichern('txt',alsText());
+$('kopie').onclick=()=>navigator.clipboard.writeText(alsText()).then(()=>status('Text kopiert.'),()=>status('Kopieren wurde blockiert. Markiere den Text im Blatt von Hand.'));
+
+async function laden(){
+  zeichne();
+  const c=window.claude;
+  if(!c?.use){status('Gespeichert nur in diesem Browser.');return}
+  c.use('downloads').then(d=>{downloads=d;$('txt').hidden=!d;$('pdf').hidden=!d||!window.jspdf});
+  try{
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    const ich=db&&user?await user.id():null;
+    if(!ich){status('Gespeichert nur in diesem Browser.');return}
+    const ref=db.collection('data/users/'+ich);
+    const snap=await ref.get();
+    const fern={};snap.docs.forEach(d=>{fern[d.id]=JSON.parse(JSON.stringify(d.data()))});
+    for(const id in fern){
+      if(lokal.weg[id])continue;
+      if(!lokal.offen[id]||fern[id].stand>lokal.scripts[id].stand){lokal.scripts[id]=fern[id];delete lokal.offen[id]}
+    }
+    for(const id in lokal.scripts){
+      if(fern[id]||lokal.offen[id])continue;
+      const s=lokal.scripts[id],unberuehrt=!s.titel&&!s.idee&&!s.autor&&!s.szenen.length;
+      /* anderswo gelöscht oder nie angefasst */
+      if(!snap.metadata?.fromCache&&(!unberuehrt||Object.keys(fern).length))delete lokal.scripts[id];
+    }
+    col=ref;merkeLokal();
+    const fokus=document.activeElement?.id;zeichne();if(fokus)$(fokus)?.focus();
+    status('Gespeichert.');
+    if(Object.keys(lokal.offen).length||Object.keys(lokal.weg).length)sichern();
+  }catch(e){status('Die Cloud antwortet nicht. Dein Text wird in diesem Browser gespeichert.')}
+}
+laden();
+})();
+</script>
+</body>
+</html>
