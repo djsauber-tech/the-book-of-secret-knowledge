@@ -102,6 +102,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let lokal={scripts:{},offen:{},weg:{},aktuell:null};
 try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.scripts)lokal=Object.assign(lokal,s)}catch(e){}
 let col=null,downloads=null,timer=null,schreibt=false,ansicht='schreiben',loeschFrage=null;
+let diktat=null,diktatSchritt=null,diktatLaeuft=false;
 
 const merkeLokal=()=>{try{localStorage.setItem(LS,JSON.stringify(lokal))}catch(e){}};
 const leer=()=>({id:uid(),titel:'',autor:'',idee:'',figuren:[],szenen:[],stand:Date.now()});
@@ -272,13 +273,37 @@ function zeichne(){
   if(ansicht==='fragen')fragen();
 }
 
+/* Diktat: die Plattform hört zu und gibt nur Text an die Seite */
+const diktatAus=()=>diktat?.active()?diktat.stop().catch(()=>{}):Promise.resolve();
+function mikro(){
+  if(diktat.active()){diktatAus();return}
+  diktatSchritt=stand().schritt;
+  diktat.start({language:'de'}).catch(e=>{
+    if(e.code==='not_granted')status('Diktat ist nicht erlaubt. Tippe deine Antwort oder ändere das im Berechtigungsmenü der Seite.');
+    else if(e.code!=='stopped'&&e.code!=='dismissed')status('Diktat geht gerade nicht. Tippe deine Antwort.');
+  });
+}
+function diktatEin(d){
+  diktat=d;
+  d.onPartial(({text})=>{const v=$('vorschau');if(v)v.textContent=text});
+  d.onFinal(({text})=>{
+    const e=$('antwort'),a=stand();if(!e||a.schritt!==diktatSchritt)return;
+    e.value=e.value?e.value+text:text.trimStart();a.entwurf=e.value;merkeLokal();
+  });
+  d.onState(({state})=>{
+    diktatLaeuft=state!=='idle';
+    const b=$('mikro');if(b){b.textContent=diktatLaeuft?'Diktat stoppen':'Diktieren';b.setAttribute('aria-pressed',diktatLaeuft)}
+  });
+  if(ansicht==='fragen')fragen();
+}
+
 /* Frage für Frage: immer nur eine Frage, der Zwischenstand übersteht ein Neuladen */
 function stand(){
   const s=akt();let a=lokal.assi;
   if(!a||a.skript!==s.id||(a.szene&&!s.szenen.some(z=>z.id===a.szene)))a=lokal.assi={skript:s.id,schritt:'start',entwurf:''};
   return a;
 }
-function weiter(schritt,daten){Object.assign(stand(),daten,{schritt,entwurf:''});merkeLokal();fragen();$('antwort')?.focus()}
+function weiter(schritt,daten){diktatAus();Object.assign(stand(),daten,{schritt,entwurf:''});merkeLokal();fragen();$('antwort')?.focus()}
 function fragen(){
   const s=akt(),a=stand(),box=$('fragen'),z=s.szenen.find(x=>x.id===a.szene);
   box.textContent='';
@@ -288,10 +313,15 @@ function fragen(){
   const antwort=(tun,opt={})=>{
     const e=el(opt.lang?'textarea':'input',{id:'antwort','aria-label':'Deine Antwort',placeholder:opt.hinweis||''});
     e.value=a.entwurf||'';
-    const los=()=>{const v=e.value.trim();if(v||opt.leer)tun(v);else e.focus()};
+    const los=async()=>{
+      if(diktat?.active())await diktatAus();
+      const feld=$('antwort');if(!feld)return;
+      let v=feld.value.trim();if(!opt.lang&&a.schritt!=='text')v=v.replace(/[.!?]+$/,'');if(v||opt.leer)tun(v);else feld.focus()};
     e.addEventListener('input',()=>{a.entwurf=e.value;merkeLokal()});
     if(!opt.lang)e.addEventListener('keydown',k=>{if(k.key==='Enter'){k.preventDefault();los()}});
-    karte.append(e,el('div',{},el('button',{type:'button',class:'haupt',onclick:los},'Weiter')));
+    const leiste=el('div',{class:'zeile'},el('button',{type:'button',class:'haupt',onclick:los},'Weiter'));
+    if(diktat)leiste.append(el('button',{type:'button',id:'mikro','aria-pressed':diktatLaeuft,onclick:mikro},diktatLaeuft?'Diktat stoppen':'Diktieren'));
+    karte.append(e,el('p',{id:'vorschau',class:'bisher','aria-live':'polite'}),leiste);
   };
   const fertig=(art,daten)=>{z.teile.push(Object.assign({id:uid(),art},daten));geaendert();weiter('naechstes')};
   const zurueck=(schritt)=>karte.append(el('div',{},el('button',{type:'button',class:'klein',onclick:()=>weiter(schritt)},'Zurück')));
@@ -389,6 +419,7 @@ async function speichern(endung,data){
 }
 
 function zeige(a){
+  if(a!=='fragen')diktatAus();
   ansicht=a;$('schreiben').hidden=a!=='schreiben';$('lesen').hidden=a!=='lesen';$('fragen').hidden=a!=='fragen';
   $('rSchreiben').setAttribute('aria-pressed',a==='schreiben');$('rLesen').setAttribute('aria-pressed',a==='lesen');$('rFragen').setAttribute('aria-pressed',a==='fragen');
   if(a==='lesen')blatt();else zeichne();
@@ -406,6 +437,7 @@ async function laden(){
   zeichne();
   const c=window.claude;
   if(!c?.use){status('Gespeichert nur in diesem Browser.');return}
+  c.use('dictation').then(d=>{if(d)diktatEin(d)});
   c.use('downloads').then(d=>{downloads=d;$('txt').hidden=!d;$('pdf').hidden=!d||!window.jspdf});
   try{
     const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
