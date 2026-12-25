@@ -106,7 +106,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 let lokal={scripts:{},offen:{},weg:{},aktuell:null};
 try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.scripts)lokal=Object.assign(lokal,s)}catch(e){}
-let col=null,downloads=null,timer=null,schreibt=false,ansicht='schreiben',loeschFrage=null;
+let col=null,downloads=null,timer=null,schreibt=false,ansicht='schreiben',loeschFrage=null,offenerLeitfaden=false;
 let diktat=null,diktatSchritt=null,diktatLaeuft=false;
 
 const merkeLokal=()=>{try{localStorage.setItem(LS,JSON.stringify(lokal))}catch(e){}};
@@ -264,7 +264,7 @@ function zeichne(){
     feld('Überschrift',s,'titel',{hinweis:'Wie heißt dein Film?'}),
     feld('Deine Idee',s,'idee',{lang:true,hinweis:'Worum geht es, in zwei oder drei Sätzen?'}),
     feld('Geschrieben von (freiwillig)',s,'autor')));
-  box.append(figurenKarte(s));
+  box.append(beatKarte(s),figurenKarte(s));
   s.szenen.forEach((z,n)=>box.append(szeneKarte(s,z,n)));
   box.append(el('datalist',{id:'figuren'},...figuren(s).map(f=>el('option',{value:f}))));
   box.append(el('button',{type:'button',class:'haupt',onclick:()=>{
@@ -302,6 +302,37 @@ function diktatEin(d){
   if(ansicht==='fragen')fragen();
 }
 
+/* Die 15 Schritte nach Blake Snyder („Rettet die Katze!“), Fragen in eigenen Worten */
+const BEATS=[
+['Eröffnungsbild','Welches erste Bild zeigt, wie die Welt deiner Hauptfigur am Anfang ist?'],
+['Thema','Wer sagt früh einen Satz, in dem steckt, worum es eigentlich geht? Wie lautet er?'],
+['Ausgangslage','Wie lebt deine Hauptfigur, und was fehlt ihr?'],
+['Auslöser','Was passiert, das alles durcheinanderbringt?'],
+['Zögern','Warum macht sie nicht sofort los? Was spricht dagegen?'],
+['Aufbruch','Wofür entscheidet sie sich, und welche neue Welt betritt sie damit?'],
+['Nebenhandlung','Welche zweite Figur oder Beziehung bringt ihr etwas bei?'],
+['Spaß an der Idee','Welche zwei oder drei Szenen wolltest du bei dieser Idee unbedingt sehen?'],
+['Mittelpunkt','Welcher scheinbare Sieg oder welche Niederlage erhöht in der Mitte den Einsatz?'],
+['Gegner rücken näher','Was wird schwieriger, von außen und in ihr selbst?'],
+['Alles verloren','Was geht endgültig schief?'],
+['Tiefpunkt','Wie fühlt sie sich jetzt, und was begreift sie dabei?'],
+['Neuer Plan','Welche Idee bringt sie wieder auf die Beine?'],
+['Finale','Wie löst sie das Problem, und woran sieht man, dass sie gelernt hat?'],
+['Schlussbild','Welches letzte Bild zeigt, was sich seit dem Anfang verändert hat?']];
+
+function beatFeld(s,i,text){
+  const e=el('textarea',{id:'beat-'+i});e.value=s.beats[i]||'';
+  e.addEventListener('input',()=>{s.beats[i]=e.value;geaendert()});
+  return el('label',{},text,e);
+}
+function beatKarte(s){
+  const b=s.beats||(s.beats={}),n=Object.values(b).filter(v=>v.trim()).length;
+  const d=el('details',{class:'karte'},el('summary',{},'Leitfaden in 15 Schritten ('+n+' beantwortet)'));
+  d.open=!!offenerLeitfaden;d.addEventListener('toggle',()=>{offenerLeitfaden=d.open});
+  BEATS.forEach(([name,frage],i)=>d.append(beatFeld(s,i,(i+1)+'. '+name+': '+frage)));
+  return d;
+}
+
 /* Frage für Frage: immer nur eine Frage, der Zwischenstand übersteht ein Neuladen */
 function stand(){
   const s=akt();let a=lokal.assi;
@@ -335,9 +366,18 @@ function fragen(){
     frage('Wie heißt dein Film?');antwort(v=>{s.titel=v;geaendert();auswahl();weiter('idee')},{hinweis:'Arbeitstitel reicht'});
   }else if(a.schritt==='idee'){
     frage('Worum geht es? Zwei Sätze reichen.');antwort(v=>{s.idee=v;geaendert();weiter('start')},{lang:true});
+  }else if(a.schritt==='beat'){
+    const i=a.nr,[name,text]=BEATS[i],b=s.beats||(s.beats={});
+    const nach=()=>i+1<BEATS.length?weiter('beat',{nr:i+1}):weiter('start');
+    frage('Schritt '+(i+1)+' von 15, '+name+'. '+text);
+    if(b[i])karte.append(el('p',{class:'bisher'},'Bisher: '+b[i]));
+    antwort(v=>{b[i]=v;geaendert();nach()},{lang:true});
+    wahl([['Überspringen'],['Aufhören']].map(x=>[x[0],x[0]]),w=>w==='Aufhören'?weiter('start'):nach());
+    if(i>0)karte.append(el('div',{},el('button',{type:'button',class:'klein',onclick:()=>weiter('beat',{nr:i-1})},'Zurück')));
   }else if(a.schritt==='start'){
     frage(s.szenen.length?'Wollen wir die nächste Szene schreiben?':'Wollen wir die erste Szene schreiben?');
-    wahl([['Neue Szene','neu',true],...(s.szenen.length?[['Letzte Szene weiterschreiben','alt']]:[])],w=>w==='neu'?weiter('raum',{szene:null}):weiter('naechstes',{szene:s.szenen[s.szenen.length-1].id}));
+    const offen=BEATS.findIndex((x,i)=>!s.beats?.[i]);
+    wahl([['Neue Szene','neu',true],...(s.szenen.length?[['Letzte Szene weiterschreiben','alt']]:[]),['Leitfaden durchgehen','leit']],w=>w==='leit'?weiter('beat',{nr:Math.max(offen,0)}):w==='neu'?weiter('raum',{szene:null}):weiter('naechstes',{szene:s.szenen[s.szenen.length-1].id}));
   }else if(a.schritt==='raum'){
     frage('Spielt die Szene drinnen oder draußen?');
     wahl([['Drinnen','INNEN'],['Draußen','AUSSEN'],['Beides','INNEN/AUSSEN']],v=>weiter('ort',{raum:v}));zurueck('start');
@@ -445,8 +485,8 @@ $('kopie').onclick=()=>navigator.clipboard.writeText(alsText()).then(()=>status(
 
 /* Freihändig: Frage vorlesen, zuhören, den passenden Knopf drücken */
 let frei=false,erkenner=null,stille=0,freiLauf=0,sperre=null;
-const HINWEIS={raum:'Drinnen, draußen oder beides?',zeit:'Tag, Nacht, Morgen, Abend, später oder durchgehend?',naechstes:'Dialog, Handlung, Kamera, Übergang oder fertig?',wie:'Sonst sag: egal.',start:'Sag: neue Szene, oder: weiterschreiben.',ende:'Sag: neue Szene, oder: ansehen.'};
-const KURZ={'Neue Szene':['neue szene','neu','ja'],'Letzte Szene weiterschreiben':['weiterschreiben','letzte szene'],'Drinnen':['drinnen','innen'],'Draußen':['draußen','außen'],'Beides':['beides'],'Jemand sagt etwas':['dialog','jemand sagt etwas'],'Etwas passiert':['handlung','etwas passiert'],'Kamera oder Ton':['kamera','ton','kamera oder ton'],'Szene ist fertig':['fertig','szene ist fertig'],'Drehbuch ansehen':['ansehen','drehbuch ansehen','fertig']};
+const HINWEIS={raum:'Drinnen, draußen oder beides?',zeit:'Tag, Nacht, Morgen, Abend, später oder durchgehend?',naechstes:'Dialog, Handlung, Kamera, Übergang oder fertig?',wie:'Sonst sag: egal.',start:'Sag: Leitfaden, neue Szene, oder weiterschreiben.',beat:'Oder sag: überspringen, oder aufhören.',ende:'Sag: neue Szene, oder: ansehen.'};
+const KURZ={'Neue Szene':['neue szene','neu','ja'],'Letzte Szene weiterschreiben':['weiterschreiben','letzte szene'],'Drinnen':['drinnen','innen'],'Draußen':['draußen','außen'],'Beides':['beides'],'Jemand sagt etwas':['dialog','jemand sagt etwas'],'Etwas passiert':['handlung','etwas passiert'],'Kamera oder Ton':['kamera','ton','kamera oder ton'],'Szene ist fertig':['fertig','szene ist fertig'],'Drehbuch ansehen':['ansehen','drehbuch ansehen','fertig'],'Leitfaden durchgehen':['leitfaden','leitfaden durchgehen']};
 const norm=t=>t.toLowerCase().replace(/[.,!?;:„“"]/g,'').trim();
 function freiAus(meldung){
   if(!frei)return;frei=false;freiLauf++;
@@ -532,7 +572,7 @@ async function laden(){
     }
     for(const id in lokal.scripts){
       if(fern[id]||lokal.offen[id])continue;
-      const s=lokal.scripts[id],unberuehrt=!s.titel&&!s.idee&&!s.autor&&!s.szenen.length&&!s.figuren?.length;
+      const s=lokal.scripts[id],unberuehrt=!s.titel&&!s.idee&&!s.autor&&!s.szenen.length&&!s.figuren?.length&&!Object.values(s.beats||{}).some(Boolean);
       /* anderswo gelöscht oder nie angefasst */
       if(!snap.metadata?.fromCache&&(!unberuehrt||Object.keys(fern).length))delete lokal.scripts[id];
     }
