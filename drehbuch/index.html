@@ -79,6 +79,11 @@ button.klein{padding:4px 10px;font-size:.85rem;font-weight:400}
 
   <div id="schreiben" style="display:flex;flex-direction:column;gap:16px"></div>
 
+  <div id="freileiste" class="karte" hidden>
+    <button class="haupt" id="frei" aria-pressed="false">Freihändig starten</button>
+    <div id="freistatus" role="status" class="bisher">Ich lese die Fragen vor, du antwortest laut. Der Bildschirm muss an bleiben. „Wiederholen“, „Zurück“ und „Stopp“ gehen jederzeit.</div>
+  </div>
+
   <div id="fragen" hidden style="display:flex;flex-direction:column;gap:12px"></div>
 
   <div id="lesen" hidden style="display:flex;flex-direction:column;gap:12px">
@@ -326,7 +331,11 @@ function fragen(){
   const fertig=(art,daten)=>{z.teile.push(Object.assign({id:uid(),art},daten));geaendert();weiter('naechstes')};
   const zurueck=(schritt)=>karte.append(el('div',{},el('button',{type:'button',class:'klein',onclick:()=>weiter(schritt)},'Zurück')));
 
-  if(a.schritt==='start'){
+  if(a.schritt==='start'&&!s.titel){
+    frage('Wie heißt dein Film?');antwort(v=>{s.titel=v;geaendert();auswahl();weiter('idee')},{hinweis:'Arbeitstitel reicht'});
+  }else if(a.schritt==='idee'){
+    frage('Worum geht es? Zwei Sätze reichen.');antwort(v=>{s.idee=v;geaendert();weiter('start')},{lang:true});
+  }else if(a.schritt==='start'){
     frage(s.szenen.length?'Wollen wir die nächste Szene schreiben?':'Wollen wir die erste Szene schreiben?');
     wahl([['Neue Szene','neu',true],...(s.szenen.length?[['Letzte Szene weiterschreiben','alt']]:[])],w=>w==='neu'?weiter('raum',{szene:null}):weiter('naechstes',{szene:s.szenen[s.szenen.length-1].id}));
   }else if(a.schritt==='raum'){
@@ -421,6 +430,7 @@ async function speichern(endung,data){
 function zeige(a){
   if(a!=='fragen')diktatAus();
   ansicht=a;$('schreiben').hidden=a!=='schreiben';$('lesen').hidden=a!=='lesen';$('fragen').hidden=a!=='fragen';
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;$('freileiste').hidden=a!=='fragen'||!R||!window.speechSynthesis;if(a!=='fragen')freiAus();
   $('rSchreiben').setAttribute('aria-pressed',a==='schreiben');$('rLesen').setAttribute('aria-pressed',a==='lesen');$('rFragen').setAttribute('aria-pressed',a==='fragen');
   if(a==='lesen')blatt();else zeichne();
 }
@@ -432,6 +442,76 @@ $('neu').onclick=()=>{const s=leer();lokal.scripts[s.id]=s;lokal.aktuell=s.id;me
 $('pdf').onclick=()=>speichern('pdf',alsPdf());
 $('txt').onclick=()=>speichern('txt',alsText());
 $('kopie').onclick=()=>navigator.clipboard.writeText(alsText()).then(()=>status('Text kopiert.'),()=>status('Kopieren wurde blockiert. Markiere den Text im Blatt von Hand.'));
+
+/* Freihändig: Frage vorlesen, zuhören, den passenden Knopf drücken */
+let frei=false,erkenner=null,stille=0,freiLauf=0,sperre=null;
+const HINWEIS={raum:'Drinnen, draußen oder beides?',zeit:'Tag, Nacht, Morgen, Abend, später oder durchgehend?',naechstes:'Dialog, Handlung, Kamera, Übergang oder fertig?',wie:'Sonst sag: egal.',start:'Sag: neue Szene, oder: weiterschreiben.',ende:'Sag: neue Szene, oder: ansehen.'};
+const KURZ={'Neue Szene':['neue szene','neu','ja'],'Letzte Szene weiterschreiben':['weiterschreiben','letzte szene'],'Drinnen':['drinnen','innen'],'Draußen':['draußen','außen'],'Beides':['beides'],'Jemand sagt etwas':['dialog','jemand sagt etwas'],'Etwas passiert':['handlung','etwas passiert'],'Kamera oder Ton':['kamera','ton','kamera oder ton'],'Szene ist fertig':['fertig','szene ist fertig'],'Drehbuch ansehen':['ansehen','drehbuch ansehen','fertig']};
+const norm=t=>t.toLowerCase().replace(/[.,!?;:„“"]/g,'').trim();
+function freiAus(meldung){
+  if(!frei)return;frei=false;freiLauf++;
+  try{erkenner?.abort()}catch(e){}speechSynthesis.cancel();sperre?.release().catch(()=>{});sperre=null;
+  $('frei').textContent='Freihändig starten';$('frei').setAttribute('aria-pressed','false');
+  $('freistatus').textContent=meldung||'Pause. Dein Stand ist gespeichert.';
+}
+function sage(text,dann){
+  const lauf=++freiLauf,u=new SpeechSynthesisUtterance(text);u.lang='de-DE';
+  let weg=false;const ende=()=>{if(weg||lauf!==freiLauf||!frei)return;weg=true;dann()};
+  u.onend=ende;u.onerror=ende;
+  /* manche Browser melden das Ende nicht */
+  setTimeout(ende,3000+text.length*120);
+  $('freistatus').textContent='Ich spreche: '+text;speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function frageVor(vorweg){
+  const f=$('fragen').querySelector('.gross');if(!f){freiAus();return}
+  sage((vorweg?vorweg+' ':'')+f.textContent+' '+(HINWEIS[stand().schritt]||''),hoere);
+}
+function hoere(){
+  if(!frei)return;
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition,r=new R(),lauf=freiLauf;erkenner=r;
+  r.lang='de-DE';r.interimResults=false;let gehoert='',fehler='';
+  r.onresult=e=>{gehoert=Array.from(e.results).map(x=>x[0].transcript).join(' ').trim()};
+  r.onerror=e=>{fehler=e.error};
+  r.onend=()=>{
+    if(!frei||lauf!==freiLauf)return;
+    if(['not-allowed','service-not-allowed','audio-capture'].includes(fehler)){freiAus('Spracherkennung geht hier nicht. Öffne die Seite in Safari, erlaube Mikrofon und Spracherkennung und schalte die Diktierfunktion ein.');return}
+    if(gehoert){stille=0;verstehe(gehoert)}
+    else if(++stille>=12)freiAus('Lange nichts gehört, ich pausiere.');
+    else setTimeout(()=>{if(lauf===freiLauf)hoere()},300);
+  };
+  $('freistatus').textContent='Ich höre zu …';
+  try{r.start()}catch(e){freiAus('Das Zuhören ließ sich nicht starten. Tippe noch einmal auf „Freihändig starten“.')}
+}
+async function verstehe(roh){
+  const t=norm(roh),a=stand(),knoepfe=[...$('fragen').querySelectorAll('button')];
+  const knopf=n=>knoepfe.find(b=>b.textContent===n);
+  if(t==='stopp'||t==='stop'){freiAus();return}
+  if(t==='wiederholen'){frageVor();return}
+  if(t==='zurück'){const z=knopf('Zurück');if(z){z.click();frageVor()}else frageVor('Hier geht es nicht zurück.');return}
+  if(t==='löschen'&&a.schritt==='naechstes'){
+    const z=akt().szenen.find(x=>x.id===a.szene);
+    if(z?.teile.length){z.teile.pop();geaendert();fragen();frageVor('Letzten Eintrag gelöscht.')}else frageVor('Da ist nichts zu löschen.');
+    return;
+  }
+  const feld=$('antwort'),worte=t.split(/\s+/);
+  let ziel=knoepfe.find(b=>b.textContent!=='Weiter'&&(norm(b.textContent)===t||(KURZ[b.textContent]||[]).includes(t)));
+  if(!ziel&&!feld)ziel=knoepfe.find(b=>(KURZ[b.textContent]||[norm(b.textContent)]).some(w=>w!=='ja'&&worte.includes(w)));
+  if(ziel)ziel.click();
+  else if(feld){
+    feld.value=a.schritt==='wie'&&['egal','nichts','überspringen'].includes(t)?'':roh;
+    a.entwurf=feld.value;knopf('Weiter').click();
+  }else{frageVor('Das habe ich nicht verstanden.');return}
+  await new Promise(r=>setTimeout(r,100));
+  if(frei)frageVor(feld&&!ziel&&feld.value?'Notiert: '+feld.value+'.':'');
+}
+$('frei').onclick=()=>{
+  if(frei){freiAus();return}
+  frei=true;stille=0;diktatAus();
+  $('frei').textContent='Freihändig stoppen';$('frei').setAttribute('aria-pressed','true');
+  navigator.wakeLock?.request('screen').then(l=>{if(frei)sperre=l;else l.release()}).catch(()=>{});
+  frageVor();
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)freiAus('Pause, weil die Seite nicht mehr sichtbar war.')});
 
 async function laden(){
   zeichne();
