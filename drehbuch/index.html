@@ -47,6 +47,8 @@ button.klein{padding:4px 10px;font-size:.85rem;font-weight:400}
 .kopf{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:.9rem;font-weight:600}
 .frage{font-weight:600}
 #status{font-size:.85rem;color:var(--leise);min-height:1.4em}
+.gross{font-size:1.5rem;font-weight:800;line-height:1.2;margin:0;text-wrap:balance}
+.bisher{font:14px/1.45 var(--satz);color:var(--leise);white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .blatt{background:#fff;color:#111;border-radius:3px;padding:28px 18px;font:14px/1.45 var(--satz);box-shadow:0 2px 14px #0003;overflow-wrap:anywhere}
 .blatt p{margin:0 0 1em;white-space:pre-wrap}
 .blatt .titel{text-align:center;text-transform:uppercase;font-weight:700}
@@ -71,10 +73,13 @@ button.klein{padding:4px 10px;font-size:.85rem;font-weight:400}
 
   <nav class="zeile reiter">
     <button id="rSchreiben" aria-pressed="true">Schreiben</button>
+    <button id="rFragen" aria-pressed="false">Frage für Frage</button>
     <button id="rLesen" aria-pressed="false">Drehbuch ansehen</button>
   </nav>
 
   <div id="schreiben" style="display:flex;flex-direction:column;gap:16px"></div>
+
+  <div id="fragen" hidden style="display:flex;flex-direction:column;gap:12px"></div>
 
   <div id="lesen" hidden style="display:flex;flex-direction:column;gap:12px">
     <div class="zeile">
@@ -99,7 +104,7 @@ try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.scripts)lokal=Object.as
 let col=null,downloads=null,timer=null,schreibt=false,ansicht='schreiben',loeschFrage=null;
 
 const merkeLokal=()=>{try{localStorage.setItem(LS,JSON.stringify(lokal))}catch(e){}};
-const leer=()=>({id:uid(),titel:'',autor:'',idee:'',szenen:[],stand:Date.now()});
+const leer=()=>({id:uid(),titel:'',autor:'',idee:'',figuren:[],szenen:[],stand:Date.now()});
 const akt=()=>lokal.scripts[lokal.aktuell];
 function status(t){$('status').textContent=t}
 
@@ -147,7 +152,44 @@ function wahlfeld(beschriftung,objekt,schluessel,werte){
   e.addEventListener('change',()=>{objekt[schluessel]=e.value;geaendert()});
   return el('label',{},beschriftung,e);
 }
-const figuren=s=>[...new Set(s.szenen.flatMap(z=>z.teile).filter(t=>t.art==='dialog'&&t.figur?.trim()).map(t=>t.figur.trim()))];
+const sprecher=s=>s.szenen.flatMap(z=>z.teile).filter(t=>t.art==='dialog'&&t.figur?.trim()).map(t=>t.figur.trim());
+const figuren=s=>[...new Set([...(s.figuren||[]).map(f=>(f.name||'').trim()),...sprecher(s)].filter(Boolean))];
+function neueFigur(s,name){
+  const f={id:uid(),name:name||'',beschreibung:''};(s.figuren||(s.figuren=[])).push(f);geaendert();return f;
+}
+function frischeNamen(){
+  const s=akt(),namen=figuren(s);
+  $('figuren')?.replaceChildren(...namen.map(f=>el('option',{value:f})));
+  document.querySelectorAll('.chips').forEach(c=>{
+    const z=s.szenen.find(x=>x.id===c.dataset.szene);if(!z)return;
+    c.replaceChildren();c.hidden=!namen.length;
+    c.append(el('span',{},'Direkt sprechen lassen:'),...namen.map(f=>el('button',{type:'button',class:'klein',onclick:()=>neuesTeil(z,'dialog',f)},f)));
+  });
+}
+function figurenKarte(s){
+  const k=el('section',{class:'karte'},el('h2',{},'Figuren'));
+  (s.figuren||[]).forEach((f,i)=>{
+    const name=el('input',{id:'f-'+f.id+'-name',placeholder:'Name'});name.value=f.name;
+    let vorher=f.name.trim();
+    name.addEventListener('input',()=>{f.name=name.value;geaendert();frischeNamen()});
+    /* Umbenennen zieht die Dialoge mit, erst wenn der Name fertig getippt ist */
+    name.addEventListener('change',()=>{
+      const neu=name.value.trim();if(!neu)return;
+      if(vorher)s.szenen.forEach(z=>z.teile.forEach(t=>{
+        if(t.art==='dialog'&&t.figur?.trim()===vorher){t.figur=neu;const e=$('f-'+t.id+'-figur');if(e)e.value=neu}
+      }));
+      vorher=neu;geaendert();
+    });
+    k.append(el('div',{class:'element dialog'},el('label',{},'Figur',name),
+      feld('Wer ist das?',f,'beschreibung',{lang:true,hinweis:'Alter, Eigenart, was die Figur will'}),
+      el('div',{},knopfZweimal('Figur entfernen',f.id,()=>{s.figuren.splice(i,1);geaendert();zeichne()}))));
+  });
+  const bekannt=new Set((s.figuren||[]).map(f=>f.name.trim()));
+  const fehlen=[...new Set(sprecher(s))].filter(n=>!bekannt.has(n));
+  if(fehlen.length)k.append(el('div',{class:'zeile'},el('span',{},'Aus den Dialogen übernehmen:'),...fehlen.map(n=>el('button',{type:'button',class:'klein',onclick:()=>{neueFigur(s,n);zeichne()}},n))));
+  k.append(el('div',{},el('button',{type:'button',onclick:()=>{const f=neueFigur(s);zeichne();$('f-'+f.id+'-name')?.focus()}},'Figur hinzufügen')));
+  return k;
+}
 
 function knopfZweimal(text,schluessel,tun){
   const b=el('button',{class:'klein',type:'button'},loeschFrage===schluessel?'Wirklich löschen?':text);
@@ -195,8 +237,9 @@ function szeneKarte(s,z,n){
   z.teile.forEach((t,i)=>k.append(teilKarte(z,t,i)));
   k.append(el('div',{class:'frage'},'Was kommt als Nächstes?'));
   k.append(el('div',{class:'zeile'},...Object.keys(ARTEN).map(a=>el('button',{type:'button',class:a==='dialog'?'haupt':'',onclick:()=>neuesTeil(z,a)},ARTEN[a]))));
-  const namen=figuren(s);
-  if(namen.length)k.append(el('div',{class:'zeile'},el('span',{},'Direkt sprechen lassen:'),...namen.map(f=>el('button',{type:'button',class:'klein',onclick:()=>neuesTeil(z,'dialog',f)},f))));
+  const namen=figuren(s),chips=el('div',{class:'zeile chips','data-szene':z.id});chips.hidden=!namen.length;
+  chips.append(el('span',{},'Direkt sprechen lassen:'),...namen.map(f=>el('button',{type:'button',class:'klein',onclick:()=>neuesTeil(z,'dialog',f)},f)));
+  k.append(chips);
   return k;
 }
 
@@ -215,6 +258,7 @@ function zeichne(){
     feld('Überschrift',s,'titel',{hinweis:'Wie heißt dein Film?'}),
     feld('Deine Idee',s,'idee',{lang:true,hinweis:'Worum geht es, in zwei oder drei Sätzen?'}),
     feld('Geschrieben von (freiwillig)',s,'autor')));
+  box.append(figurenKarte(s));
   s.szenen.forEach((z,n)=>box.append(szeneKarte(s,z,n)));
   box.append(el('datalist',{id:'figuren'},...figuren(s).map(f=>el('option',{value:f}))));
   box.append(el('button',{type:'button',class:'haupt',onclick:()=>{
@@ -225,6 +269,70 @@ function zeichne(){
   })));
   scrollTo(0,y);
   if(ansicht==='lesen')blatt();
+  if(ansicht==='fragen')fragen();
+}
+
+/* Frage für Frage: immer nur eine Frage, der Zwischenstand übersteht ein Neuladen */
+function stand(){
+  const s=akt();let a=lokal.assi;
+  if(!a||a.skript!==s.id||(a.szene&&!s.szenen.some(z=>z.id===a.szene)))a=lokal.assi={skript:s.id,schritt:'start',entwurf:''};
+  return a;
+}
+function weiter(schritt,daten){Object.assign(stand(),daten,{schritt,entwurf:''});merkeLokal();fragen();$('antwort')?.focus()}
+function fragen(){
+  const s=akt(),a=stand(),box=$('fragen'),z=s.szenen.find(x=>x.id===a.szene);
+  box.textContent='';
+  const karte=el('section',{class:'karte'});box.append(karte);
+  const frage=t=>karte.append(el('p',{class:'gross'},t));
+  const wahl=(liste,tun)=>karte.append(el('div',{class:'zeile'},...liste.map(([text,wert,haupt])=>el('button',{type:'button',class:haupt?'haupt':'',onclick:()=>tun(wert)},text))));
+  const antwort=(tun,opt={})=>{
+    const e=el(opt.lang?'textarea':'input',{id:'antwort','aria-label':'Deine Antwort',placeholder:opt.hinweis||''});
+    e.value=a.entwurf||'';
+    const los=()=>{const v=e.value.trim();if(v||opt.leer)tun(v);else e.focus()};
+    e.addEventListener('input',()=>{a.entwurf=e.value;merkeLokal()});
+    if(!opt.lang)e.addEventListener('keydown',k=>{if(k.key==='Enter'){k.preventDefault();los()}});
+    karte.append(e,el('div',{},el('button',{type:'button',class:'haupt',onclick:los},'Weiter')));
+  };
+  const fertig=(art,daten)=>{z.teile.push(Object.assign({id:uid(),art},daten));geaendert();weiter('naechstes')};
+  const zurueck=(schritt)=>karte.append(el('div',{},el('button',{type:'button',class:'klein',onclick:()=>weiter(schritt)},'Zurück')));
+
+  if(a.schritt==='start'){
+    frage(s.szenen.length?'Wollen wir die nächste Szene schreiben?':'Wollen wir die erste Szene schreiben?');
+    wahl([['Neue Szene','neu',true],...(s.szenen.length?[['Letzte Szene weiterschreiben','alt']]:[])],w=>w==='neu'?weiter('raum',{szene:null}):weiter('naechstes',{szene:s.szenen[s.szenen.length-1].id}));
+  }else if(a.schritt==='raum'){
+    frage('Spielt die Szene drinnen oder draußen?');
+    wahl([['Drinnen','INNEN'],['Draußen','AUSSEN'],['Beides','INNEN/AUSSEN']],v=>weiter('ort',{raum:v}));zurueck('start');
+  }else if(a.schritt==='ort'){
+    frage('Wo sind wir?');antwort(v=>weiter('zeit',{ort:v}),{hinweis:'Küche'});zurueck('raum');
+  }else if(a.schritt==='zeit'){
+    frage('Wann passiert es?');
+    wahl([['Tag','TAG'],['Nacht','NACHT'],['Morgen','MORGEN'],['Abend','ABEND'],['Später','SPÄTER'],['Durchgehend','DURCHGEHEND']],v=>{
+      const neu={id:uid(),raum:a.raum,ort:a.ort,zeit:v,teile:[]};s.szenen.push(neu);geaendert();weiter('naechstes',{szene:neu.id});
+    });zurueck('ort');
+  }else if(a.schritt==='naechstes'){
+    frage(z.teile.length?'Was kommt als Nächstes?':'Womit beginnt die Szene?');
+    wahl([...Object.keys(ARTEN).map(k=>[ARTEN[k],k,k==='dialog']),['Szene ist fertig','ende']],v=>weiter(v==='dialog'?'wer':v==='ende'?'ende':'text',{art:v}));
+  }else if(a.schritt==='wer'){
+    frage('Wer spricht?');
+    const nimm=n=>{if(!figuren(s).includes(n))neueFigur(s,n);weiter('wie',{figur:n})};
+    if(figuren(s).length)wahl(figuren(s).map(n=>[n,n]),nimm);
+    antwort(nimm,{hinweis:'Oder ein neuer Name'});zurueck('naechstes');
+  }else if(a.schritt==='wie'){
+    frage('Wie sagt '+a.figur+' das? Lass es leer, wenn es egal ist.');
+    antwort(v=>weiter('rede',{klammer:v}),{leer:true,hinweis:'flüstert'});zurueck('wer');
+  }else if(a.schritt==='rede'){
+    frage('Was sagt '+a.figur+'?');antwort(v=>fertig('dialog',{figur:a.figur,klammer:a.klammer,text:v}),{lang:true});zurueck('wie');
+  }else if(a.schritt==='text'){
+    frage({handlung:'Was sieht man?',ton:'Was macht Kamera oder Ton?',uebergang:'Wie geht es in die nächste Szene? Zum Beispiel SCHNITT AUF:'}[a.art]);
+    antwort(v=>fertig(a.art,{text:v}),{lang:a.art!=='uebergang'});zurueck('naechstes');
+  }else{
+    frage('Die Szene steht. Noch eine?');
+    wahl([['Neue Szene','neu',true],['Drehbuch ansehen','lesen']],w=>{if(w==='neu')weiter('raum',{szene:null});else{weiter('start',{szene:null});zeige('lesen')}});
+  }
+  if(z&&a.schritt!=='ende'){
+    const bisher=z.teile.slice(-4).map(t=>t.art==='dialog'?t.figur.toUpperCase()+': '+t.text:t.text).join('\n');
+    box.append(el('p',{class:'bisher'},z.raum+'. '+z.ort.toUpperCase()+' - '+z.zeit+(bisher?'\n'+bisher:'')));
+  }
 }
 
 /* Ein Drehbuch als Liste von [Sorte, Text], Grundlage für Ansicht, PDF und Textdatei */
@@ -232,6 +340,8 @@ function zeilen(){
   const s=akt(),r=[['titel',s.titel||'Ohne Titel']];
   if(s.autor)r.push(['mitte','von '+s.autor]);
   if(s.idee)r.push(['mitte',s.idee]);
+  const rollen=(s.figuren||[]).filter(f=>f.name.trim());
+  if(rollen.length){r.push(['szenenkopf','Figuren']);rollen.forEach(f=>r.push(['handlung',f.name.trim().toUpperCase()+(f.beschreibung?': '+f.beschreibung:'')]))}
   s.szenen.forEach((z,n)=>{
     r.push(['szenenkopf',(n+1)+'. '+z.raum+'. '+(z.ort||'ORT OFFEN').toUpperCase()+' - '+z.zeit]);
     z.teile.forEach(t=>{
@@ -279,12 +389,13 @@ async function speichern(endung,data){
 }
 
 function zeige(a){
-  ansicht=a;$('schreiben').hidden=a!=='schreiben';$('lesen').hidden=a!=='lesen';
-  $('rSchreiben').setAttribute('aria-pressed',a==='schreiben');$('rLesen').setAttribute('aria-pressed',a==='lesen');
-  if(a==='lesen')blatt();
+  ansicht=a;$('schreiben').hidden=a!=='schreiben';$('lesen').hidden=a!=='lesen';$('fragen').hidden=a!=='fragen';
+  $('rSchreiben').setAttribute('aria-pressed',a==='schreiben');$('rLesen').setAttribute('aria-pressed',a==='lesen');$('rFragen').setAttribute('aria-pressed',a==='fragen');
+  if(a==='lesen')blatt();else zeichne();
 }
 $('rSchreiben').onclick=()=>zeige('schreiben');
 $('rLesen').onclick=()=>zeige('lesen');
+$('rFragen').onclick=()=>zeige('fragen');
 $('wahl').onchange=e=>{lokal.aktuell=e.target.value;merkeLokal();zeichne()};
 $('neu').onclick=()=>{const s=leer();lokal.scripts[s.id]=s;lokal.aktuell=s.id;merkeLokal();zeige('schreiben');zeichne();$('f-'+s.id+'-titel').focus()};
 $('pdf').onclick=()=>speichern('pdf',alsPdf());
@@ -309,7 +420,7 @@ async function laden(){
     }
     for(const id in lokal.scripts){
       if(fern[id]||lokal.offen[id])continue;
-      const s=lokal.scripts[id],unberuehrt=!s.titel&&!s.idee&&!s.autor&&!s.szenen.length;
+      const s=lokal.scripts[id],unberuehrt=!s.titel&&!s.idee&&!s.autor&&!s.szenen.length&&!s.figuren?.length;
       /* anderswo gelöscht oder nie angefasst */
       if(!snap.metadata?.fromCache&&(!unberuehrt||Object.keys(fern).length))delete lokal.scripts[id];
     }
